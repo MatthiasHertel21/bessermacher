@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+{% block title %}Anforderungen und Ideen – Aus eigener Kraft{% endblock %}
+{% block head_extra %}<style>
+.req-layout {display:grid;grid-template-columns: 372px 780px; gap:28px; align-items:start;}
+@media (max-width: 1180px){ .req-layout {grid-template-columns:1fr;}}
+.req-list {background:#fff;border:1px solid #eee;border-radius:10px;padding:14px;max-height:70vh;overflow:auto;}
+.req-item {border:1px solid #ddd;border-radius:8px;padding:10px 12px;margin-bottom:10px;cursor:pointer;display:flex;flex-direction:column;gap:4px;}
+.req-item.active {border-color:var(--color-primary);box-shadow:0 0 0 2px var(--color-primary-soft);} 
+.req-item .title {font-weight:600;font-size:0.95rem;}
+.status-badge {display:inline-block;padding:2px 8px;font-size:0.65rem;font-weight:600;border-radius:12px;letter-spacing:.5px;background:#eee;color:#555;}
+.status-open {background:var(--color-primary-soft);color:var(--color-primary-dark);}
+.status-in_progress {background:#fff5d6;color:#9a6d00;}
+.status-done {background:#e2f5e7;color:#1d6d30;}
+.status-rejected {background:#f3e0ff;color:#6230a3;}
+.req-detail {background:#fff;border:1px solid #eee;border-radius:10px;padding:16px;min-height:300px;}
+.req-detail{width:100%;max-width:100%;}
+.req-detail h2 {margin-top:0;font-size:1.3rem;}
+small.meta {color:#666;font-size:0.7rem;font-weight:500;}
+.comment {border:1px solid #ddd;border-radius:8px;padding:8px 10px;margin-bottom:8px;}
+.comment small {display:block;color:#666;font-size:0.65rem;margin-top:4px;}
+.action-bar {display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;}
+.action-bar button {padding:6px 10px;border:none;border-radius:6px;background:var(--color-primary);color:#fff;font-weight:600;cursor:pointer;}
+.action-bar button.secondary {background:#666;}
+form#newReqForm, form#commentForm {display:flex;flex-direction:column;gap:8px;margin-top:8px;}
+form#newReqForm input, form#newReqForm textarea, form#newReqForm select, form#commentForm textarea {padding:8px 10px;border:1px solid #ccc;border-radius:6px;font:inherit;}
+.req-detail select { padding:8px 10px; border:1px solid #ccc; border-radius:6px; font:inherit; }
+.req-detail form input, .req-detail form textarea, .req-detail form select{width:100%;}
+.empty-hint {font-size:0.8rem;color:#666;padding:8px 0;}
+/* Stabilize layout width to avoid jumping when page scrollbar appears/disappears */
+html, body { scrollbar-gutter: stable both-edges; }
+body { min-height: 100vh; }
+@supports not (scrollbar-gutter: stable both-edges) {
+  body { overflow-y: scroll; }
+}
+</style>{% endblock %}
+{% block content %}
+<h1 class="page-title">Anforderungen und Ideen</h1>
+<div class="req-layout">
+  <div>
+    <div class="req-list">
+      <div id="reqList"></div>
+    </div>
+  </div>
+  <div class="req-detail" id="reqDetail">
+    <div class="empty-hint">Bitte eine Anforderung links auswählen oder neu anlegen.</div>
+  </div>
+</div>
+<script>
+const state = { list: [], active: null, topic: 'webseite' };
+async function loadList(){
+  const res = await fetch('/api/requirements');
+  if(!res.ok){ document.getElementById('reqList').innerHTML='<div style="color:var(--color-primary);font-size:0.8rem;">Fehler beim Laden.</div>'; return; }
+  const data = await res.json();
+  state.list = data.requirements || [];
+  renderList();
+  if(state.active){ const found = state.list.find(r=>r.id===state.active.id); if(found) openRequirement(found.id); }
+}
+function statusBadge(st){ return `<span class="status-badge status-${st}">${st.replace('_',' ')}</span>`; }
+const TOPICS = [
+  ['webseite','Web'],
+  ['inhalte','Inhalt'],
+  ['kommunikation','Komm.'],
+  ['weiteres','Weiter']
+];
+const TOPIC_LABEL = Object.fromEntries(TOPICS);
+function getTopicKey(r){
+  const t = (r.topic||'').toLowerCase();
+  return (t==='webseite' || t==='inhalte' || t==='kommunikation' || t==='weiteres') ? t : 'webseite';
+}
+function countForTopic(key){
+  const filtered = state.list.filter(r=> getTopicKey(r) === key);
+  const openish = filtered.filter(r=> (r.status==='open'||r.status==='in_progress')).length;
+  return openish;
+}
+function tabsHtml(){
+  const parts = TOPICS.map(([key,label])=>{
+    const cnt = countForTopic(key);
+    const active = key===state.topic;
+    return `<button type="button" onclick="setTopic('${key}')" style="padding:4px 8px;border-radius:999px;border:1px solid ${active?'var(--color-primary)':'#ddd'};background:${active?'var(--color-primary-soft)':'#fff'};cursor:pointer;font-weight:600;font-size:0.7rem;white-space:nowrap;">${label} <span style=\"display:inline-block;min-width:1.2em;text-align:center;background:${active?'var(--color-primary)':'#eee'};color:${active?'#fff':'#333'};padding:0 6px;border-radius:999px;margin-left:6px;\">${cnt}</span></button>`;
+  });
+  return `<div style="display:flex;gap:6px;flex-wrap:nowrap;white-space:nowrap;overflow-x:auto;margin:6px 0 12px;">${parts.join('')}</div>`;
+}
+function setTopic(key){ state.topic = key; renderList(); }
+function renderList(){
+  const box=document.getElementById('reqList');
+  const parts = [];
+  const newActive = state.active && state.active.id==='__new__';
+  // Neues-Card oben
+  parts.push(`<div class="req-item ${newActive?'active':''}" onclick="openNewReq()" style="border:2px dashed #bbb;background:#fafafa;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:86px;">
+    <div style="font-size:2rem;line-height:1;color:var(--color-primary);">+</div>
+    <div style="font-size:0.8rem;font-weight:600;">Neue Anforderung</div>
+  </div>`);
+  // Tabs direkt unter der "Neue Anforderung"-Karte
+  parts.push(tabsHtml());
+  const source = state.list.filter(r=> getTopicKey(r) === state.topic);
+  if(!source.length){ box.innerHTML = parts.join('') + '<div class="empty-hint">Noch keine Anforderungen.</div>'; return; }
+  const items = source.sort((a,b)=> b.id-a.id).map(r=>`<div class=\"req-item ${state.active&&state.active.id===r.id?'active':''}\" onclick=\"openRequirement(${r.id})\">`+
+    `<div class="title">${r.title?escapeHtml(r.title):'(ohne Titel)'} ${statusBadge(r.status||'open')}</div>`+
+    `<div style="font-size:0.65rem;color:#666;">#${r.id} • ${r.status||'open'} • ${shortIso(r.created_at)}</div>`+
+  `</div>`);
+  box.innerHTML = parts.concat(items).join('');
+}
+function shortIso(ts){ if(!ts) return ''; return ts.replace('T',' ').replace(/\..*/,'').replace(/:..$/,''); }
+function escapeHtml(s){ return (s||'').replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
+async function openRequirement(id){
+  const rec = state.list.find(r=>r.id===id); if(!rec) return; state.active = rec; renderList();
+  const el = document.getElementById('reqDetail');
+  el.innerHTML = `<h2>${escapeHtml(rec.title)}</h2>`+
+    `<div style="font-size:0.8rem;color:#555;margin-bottom:6px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">`+
+      `<span>Status: ${statusBadge(rec.status)}</span>`+
+      `<label style="display:inline-flex;align-items:center;gap:6px;">Thema:`+
+        `<select onchange="updateTopic(${rec.id}, this.value)">`+
+          `<option value="">—</option>`+
+          `<option value="webseite" ${ getTopicKey(rec)==='webseite' ? 'selected' : '' }>Web</option>`+
+          `<option value="inhalte" ${ getTopicKey(rec)==='inhalte' ? 'selected' : '' }>Inhalt</option>`+
+          `<option value="kommunikation" ${ getTopicKey(rec)==='kommunikation' ? 'selected' : '' }>Komm.</option>`+
+          `<option value="weiteres" ${ getTopicKey(rec)==='weiteres' ? 'selected' : '' }>Weiter</option>`+
+        `</select>`+
+      `</label>`+
+  `<span>Erstellt ${shortIso(rec.created_at)}${rec.updated_at? ' | Update '+shortIso(rec.updated_at):''}${rec.updated_by? ' • von '+escapeHtml(rec.updated_by) : ''}</span>`+
+    `</div>`+
+    `<div style="white-space:pre-wrap;font-size:0.85rem;line-height:1.4;">${escapeHtml(rec.description||'')}</div>`+
+    renderActions(rec)+renderComments(rec)+renderCommentForm();
+}
+async function updateTopic(id, topic){
+  const res = await fetch('/api/requirements/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic})});
+  if(res.ok){ await loadList(); openRequirement(id); }
+}
+function renderActions(r){
+  const opts=[['open','Offen'],['in_progress','In Arbeit'],['done','Fertig'],['rejected','Abgelehnt']];
+  return `<div class="action-bar">`+
+    opts.map(o=>`<button class="secondary" onclick="updateStatus(${r.id},'${o[0]}')" type="button">${o[1]}</button>`).join('')+
+  `<button onclick="deleteReq(${r.id})" type="button" style="background:var(--color-primary-dark);">Löschen</button>`+
+  `</div>`;
+}
+async function updateStatus(id, st){
+  const res = await fetch('/api/requirements/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:st})});
+  if(res.ok){ await loadList(); openRequirement(id); }
+}
+function renderComments(r){
+  const cs = r.comments||[];
+  if(!cs.length) return '<h3 style="margin-top:20px;font-size:1rem;">Kommentare</h3><div class="empty-hint">Noch keine Kommentare.</div>';
+  return '<h3 style="margin-top:20px;font-size:1rem;">Kommentare</h3>' + cs.sort((a,b)=> a.id-b.id).map(c=>`<div class="comment"><div>${escapeHtml(c.text)}</div><small>#${c.id} von ${escapeHtml(c.author||'admin')} • ${shortIso(c.created_at)}</small><div style="text-align:right;margin-top:4px;"><button type="button" class="secondary" style="background:#999;" onclick="deleteComment(${r.id},${c.id})">Entfernen</button></div></div>`).join('');
+}
+function renderCommentForm(){
+  return `<form id="commentForm" onsubmit="addComment(event)">`
+    + `<textarea name="text" rows="3" placeholder="Kommentar hinzufügen" required></textarea>`
+    + `<div class=\"action-bar\"><button type=\"submit\" class=\"secondary\">Speichern</button></div>`
+    + `</form>`;
+}
+// Neues-Formular im Detailbereich
+function openNewReq(){
+  state.active = { id: '__new__' }; renderList();
+  const el = document.getElementById('reqDetail');
+  el.innerHTML = `<h2>Neue Anforderung</h2>`+
+    `<form id="newReqForm" onsubmit="createRequirement(event)">`+
+    `<input name="title" placeholder="Titel" required />`+
+    `<select name="topic" required>`+
+      `<option value="">Themenbereich wählen …</option>`+
+      `<option value="webseite">Webseite</option>`+
+      `<option value="inhalte">Inhalte</option>`+
+      `<option value="kommunikation">Kommunikation</option>`+
+      `<option value="weiteres">Weiteres</option>`+
+    `</select>`+
+    `<textarea name="description" placeholder="Beschreibung" rows="4"></textarea>`+
+    `<div class=\"action-bar\"><button type=\"submit\" class=\"secondary\">Anlegen</button></div>`+
+    `</form>`;
+  setTimeout(()=>{ const ti=document.querySelector('#newReqForm input[name="title"]'); if(ti) ti.focus(); },0);
+}
+async function createRequirement(e){
+  e.preventDefault(); const fd=new FormData(e.target);
+  const payload={title:fd.get('title'), description:fd.get('description'), topic:fd.get('topic')};
+  const res=await fetch('/api/requirements',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  if(res.ok){ const data = await res.json(); await loadList(); if(data && data.id){ openRequirement(data.id); } }
+}
+async function deleteReq(id){ if(!confirm('Anforderung wirklich löschen?')) return; const res=await fetch('/api/requirements/'+id,{method:'DELETE'}); if(res.ok){ state.active=null; await loadList(); document.getElementById('reqDetail').innerHTML='<div class="empty-hint">Gelöscht. Bitte eine andere Anforderung wählen.</div>'; } }
+async function deleteComment(rid,cid){ if(!confirm('Kommentar löschen?')) return; const res=await fetch(`/api/requirements/${rid}/comments/${cid}`,{method:'DELETE'}); if(res.ok){ await loadList(); openRequirement(rid); } }
+async function addComment(e){ e.preventDefault(); if(!state.active) return; const fd=new FormData(e.target); const text=fd.get('text'); const res=await fetch(`/api/requirements/${state.active.id}/comments`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})}); if(res.ok){ e.target.reset(); await loadList(); openRequirement(state.active.id);} }
+loadList();
+</script>
+{% endblock %}

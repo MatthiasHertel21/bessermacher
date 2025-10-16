@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Artikel & Dokumente – Aus eigener Kraft{% endblock %}
+{% block content %}
+<h1 class="page-title card-page-head">Artikel</h1>
+<style>
+.article-cards { display:grid; grid-template-columns: 1fr; gap:16px; }
+@media (min-width: 520px) { .article-cards { grid-template-columns: repeat(2, minmax(0,1fr)); gap:20px; } }
+@media (min-width: 960px) { .article-cards { grid-template-columns: repeat(3, minmax(0,1fr)); gap:28px; } }
+.article-cards .card.clickable { cursor: pointer; }
+.article-cards .card a[aria-label] { -webkit-tap-highlight-color: transparent; outline: none; }
+.article-cards .card a[aria-label]:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 6px; }
+</style>
+<div data-block-key="artikel.top" class="card-page-head" style="max-width:900px;line-height:1.55;font-size:0.95rem;margin:8px 0 10px;">
+	{{ content_block('artikel.top', '<p>Hier kannst du die Artikel-Liste mit einem kurzen einleitenden Text versehen. Dieser Bereich ist über die Redaktion inline bearbeitbar.</p>') }}
+	</div>
+{% if not articles or not articles|length %}
+	<p class="meta-muted">Noch keine freigegebenen Dokumente.</p>
+{% else %}
+		<div class="grid article-cards">
+		{% for a in articles %}
+			<article class="card{% if a.file_path %} clickable{% endif %}" style="display:flex;flex-direction:column;position:relative;">
+				<div style="aspect-ratio:16/9;background:#f4f4f4;border-bottom:1px solid #eee;display:flex;align-items:center;justify-content:center;overflow:hidden;">
+					{% if a.image %}
+						<img src="{{ a.image }}" alt="{{ a.title }}" loading="lazy" style="width:100%;height:100%;object-fit:cover;" />
+					{% else %}
+						<div style="color:#777;font-size:0.8rem;">Kein Bild</div>
+					{% endif %}
+				</div>
+				<div style="padding:12px 12px 14px;display:flex;flex-direction:column;gap:6px;flex:1 1 auto;">
+					<h3 style="margin:0;font-size:1.05rem;">{{ a.title }}</h3>
+					{% if a.teaser %}<p style="margin:0;color:#444;font-size:0.9rem;line-height:1.45;">{{ a.teaser }}</p>{% endif %}
+					  <div style="font-size:0.75rem;color:#666;">{{ a.authors or '-' }} • {{ (a.published_at or a.created_at)|de_date }}</div>
+				</div>
+				{% if a.file_path %}
+				  <a href="{{ a.file_path }}" target="_blank" aria-label="{{ a.title }} öffnen" style="position:absolute; inset:0; z-index:1; text-decoration:none; color:inherit;"></a>
+				{% endif %}
+			</article>
+		{% endfor %}
+	</div>
+{% endif %}
+		<div data-block-key="artikel.bottom" class="card-page-foot" style="max-width:900px;line-height:1.55;font-size:0.95rem;margin:14px 0 0;">
+			{{ content_block('artikel.bottom', '<p>Du hast Anregungen oder möchtest einen Beitrag vorschlagen? <a href="/kontakt">Schreib uns</a>.</p>') }}
+			</div>
+{% endblock %}

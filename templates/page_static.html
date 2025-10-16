@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} – Aus eigener Kraft{% endblock %}
+{% block content %}
+<h1 class="page-title">{{ title }}</h1>
+<div class="wysiwyg" style="line-height:1.6;">{{ body_html|safe }}</div>
+{% endblock %}

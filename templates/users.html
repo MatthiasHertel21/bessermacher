@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% block title %}Benutzer – Aus eigener Kraft{% endblock %}
+{% block content %}
+<h1 class="page-title">Benutzerverwaltung</h1>
+<section style="display:grid;grid-template-columns:360px 1fr;gap:32px;align-items:start;flex-wrap:wrap;">
+  <div>
+    <h2 style="font-size:1rem;margin:0 0 10px;">Benutzer anlegen</h2>
+    <form method="post" style="display:flex;flex-direction:column;gap:8px;">
+      <input type="hidden" name="action" value="create" />
+      <input name="username" placeholder="Username" required style="padding:8px 10px;border:1px solid #ccc;border-radius:6px;" />
+      <input name="password" type="password" placeholder="Passwort" required style="padding:8px 10px;border:1px solid #ccc;border-radius:6px;" />
+      <label style="font-size:0.75rem;font-weight:600;">Rechte:</label>
+      <label style="font-size:0.7rem;"><input type="checkbox" name="permissions" value="anforderungen"> Anforderungen</label>
+    <label style="font-size:0.7rem;"><input type="checkbox" name="permissions" value="users"> Benutzer verwalten</label>
+  <label style="font-size:0.7rem;"><input type="checkbox" name="permissions" value="personenliste"> Personenliste</label>
+  <label style="font-size:0.7rem;"><input type="checkbox" name="permissions" value="documents"> Dokumente</label>
+  <label style="font-size:0.7rem;"><input type="checkbox" name="permissions" value="kontakte"> Kontakte</label>
+  <label style="font-size:0.7rem;"><input type="checkbox" name="permissions" value="redaktion"> Redaktion</label>
+  <button type="submit" style="padding:8px 12px;border:none;border-radius:6px;background:var(--color-primary);color:#fff;font-weight:600;cursor:pointer;">Anlegen</button>
+    </form>
+  </div>
+  <div>
+    <h2 style="font-size:1rem;margin:0 0 10px;">Bestehende Benutzer</h2>
+    <style>
+      .users-table{width:100%;border-collapse:collapse;}
+      .users-table th,.users-table td{border-bottom:1px solid #e5e5e5;padding:8px 8px;text-align:left;vertical-align:middle;}
+      .users-table th{font-size:0.75rem;color:#666;font-weight:700;letter-spacing:.02em;}
+      .users-table td{font-size:0.85rem;}
+      .perm-badge{display:inline-block;background:#f0f0f0;border:1px solid #e3e3e3;color:#444;padding:2px 6px;border-radius:10px;font-size:0.7rem;margin:0 4px 4px 0;}
+  .btn-sm{padding:4px 8px;border:none;border-radius:6px;background:var(--color-primary);color:#fff;font-weight:600;cursor:pointer;font-size:0.75rem;}
+      .btn-sm.secondary{background:#666;}
+  .btn-sm.danger{background:var(--color-primary-dark);} 
+      @media (max-width: 860px){
+        .hide-md{display:none;}
+        section[style*="grid-template-columns:360px 1fr"]{ grid-template-columns: 1fr; gap:20px; }
+      }
+    </style>
+    <table class="users-table">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Rechte</th>
+          <th class="hide-md">Letzter Login</th>
+          <th class="hide-md">Erstellt/Aktualisiert</th>
+          <th>Aktionen</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for u in users %}
+        <tr>
+          <td><strong>{{ u.username }}</strong><br><small style="color:#666;">#{{ u.id }}</small></td>
+          <td>
+            {% if u.permissions and u.permissions|length %}
+              {% for p in u.permissions %}<span class="perm-badge">{{ p }}</span>{% endfor %}
+            {% else %}—{% endif %}
+          </td>
+          <td class="hide-md">{% if u.last_login_at %}<span title="{{ u.last_login_at[:19].replace('T',' ') }}">{{ u.last_login_at|de_ago }}</span>{% else %}—{% endif %}</td>
+          <td class="hide-md">{{ (u.updated_at or u.created_at)[:19].replace('T',' ') }}</td>
+          <td style="white-space:nowrap;">
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button type="button" class="btn-sm secondary" onclick="document.getElementById('dlg-u-{{ u.id }}').showModal()">Bearbeiten</button>
+              <form method="post" onsubmit="return confirm('Benutzer wirklich löschen?')" style="display:inline;">
+                <input type="hidden" name="action" value="delete" />
+                <input type="hidden" name="id" value="{{ u.id }}" />
+                <button type="submit" class="btn-sm danger">Löschen</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        <dialog id="dlg-u-{{ u.id }}" style="border:none;border-radius:10px;padding:0;max-width:520px;width:92vw;">
+          <form method="dialog" style="position:absolute;right:10px;top:8px;"><button class="btn-sm secondary" value="close">×</button></form>
+          <div style="padding:14px 16px 16px;min-width:320px;">
+            <div style="font-weight:700;margin-bottom:8px;">Benutzer bearbeiten: {{ u.username }}</div>
+            <form method="post" style="display:flex;flex-direction:column;gap:8px;">
+              <input type="hidden" name="action" value="update" />
+              <input type="hidden" name="id" value="{{ u.id }}" />
+              <input name="password" type="password" placeholder="Neues Passwort (leer = unverändert)" style="padding:6px 8px;border:1px solid #ccc;border-radius:6px;" />
+              <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
+                <label style="font-size:0.75rem;"><input type="checkbox" name="permissions" value="anforderungen" {% if 'anforderungen' in u.permissions %}checked{% endif %}> Anforderungen</label>
+                <label style="font-size:0.75rem;"><input type="checkbox" name="permissions" value="users" {% if 'users' in u.permissions %}checked{% endif %}> Benutzer verwalten</label>
+                <label style="font-size:0.75rem;"><input type="checkbox" name="permissions" value="personenliste" {% if 'personenliste' in u.permissions %}checked{% endif %}> Personenliste</label>
+                <label style="font-size:0.75rem;"><input type="checkbox" name="permissions" value="documents" {% if 'documents' in u.permissions %}checked{% endif %}> Dokumente</label>
+                <label style="font-size:0.75rem;"><input type="checkbox" name="permissions" value="kontakte" {% if 'kontakte' in u.permissions %}checked{% endif %}> Kontakte</label>
+                <label style="font-size:0.75rem;"><input type="checkbox" name="permissions" value="redaktion" {% if 'redaktion' in u.permissions %}checked{% endif %}> Redaktion</label>
+              </div>
+              <div style="display:flex;gap:8px;justify-content:flex-end;">
+                <button type="submit" class="btn-sm">Speichern</button>
+                <button type="button" class="btn-sm secondary" onclick="this.closest('dialog').close()">Abbrechen</button>
+              </div>
+            </form>
+          </div>
+        </dialog>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% if not users %}<div style="font-size:0.8rem;color:#666;">Keine Benutzer.</div>{% endif %}
+  </div>
+</section>
+{% endblock %}

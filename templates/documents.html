@@ -1,0 +1,350 @@
+{% extends 'base.html' %}
+{% block title %}Dokumente – Aus eigener Kraft{% endblock %}
+{% block head_extra %}<style>
+.doc-layout {display:grid;grid-template-columns: 360px 1fr 360px; gap:28px; align-items:start;}
+@media (max-width: 1200px){ .doc-layout {grid-template-columns:1fr;} }
+.doc-list {background:#fff;border:1px solid #eee;border-radius:10px;padding:14px;max-height:70vh;overflow:auto;}
+.doc-item {border:1px solid #ddd;border-radius:8px;padding:10px 12px;margin-bottom:10px;cursor:pointer;display:flex;flex-direction:column;gap:4px;}
+.doc-item.public { background:#f1fbf3; border-color:#d7eadb; }
+.doc-item.active {border-color:var(--color-primary);box-shadow:0 0 0 2px rgba(192,32,42,0.15);} 
+.doc-item .title {font-weight:600;font-size:0.95rem;}
+.badge {display:inline-block;padding:2px 8px;font-size:0.65rem;font-weight:600;border-radius:12px;letter-spacing:.5px;background:#eee;color:#555;}
+.badge.draft {background:#fff5d6;color:#9a6d00;}
+.badge.released {background:#e2f5e7;color:#1d6d30;}
+.badge.withdrawn {background:var(--color-primary-soft);color:var(--color-primary-dark);}
+.badge.clickable {cursor:pointer;}
+.doc-detail {background:#fff;border:1px solid #eee;border-radius:10px;padding:16px;min-height:300px;}
+.doc-detail h2 {margin-top:0;font-size:1.3rem;}
+small.meta {color:#666;font-size:0.7rem;font-weight:500;}
+.comment {border:1px solid #ddd;border-radius:8px;padding:8px 10px;margin-bottom:8px;}
+.comment small {display:block;color:#666;font-size:0.65rem;margin-top:4px;}
+.action-bar {display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;}
+.action-bar button {padding:6px 10px;border:none;border-radius:6px;background:var(--color-primary);color:#fff;font-weight:600;cursor:pointer;}
+.action-bar button.secondary {background:#666;}
+form#newDocForm, form#commentForm, form#uploadForm, form#editForm {display:flex;flex-direction:column;gap:8px;margin-top:8px;}
+form input, form textarea, form select {padding:8px 10px;border:1px solid #ccc;border-radius:6px;font:inherit;}
+label.inline {display:flex;gap:8px;align-items:center;}
+.doc-comments {background:#fff;border:1px solid #eee;border-radius:10px;padding:16px;min-height:300px;}
+.doc-comments h3 {margin-top:0;font-size:1rem;}
+/* Card-style preview */
+.doc-card {background:#fff;border:2px solid #ddd;border-radius:10px;overflow:hidden;}
+.doc-card .thumb {position:relative;aspect-ratio:16/9;background:#f4f4f4;display:flex;align-items:center;justify-content:center;}
+.doc-card .thumb img {width:100%;height:100%;object-fit:cover;display:block;}
+.doc-card .thumb .change-btn {position:absolute;right:10px;bottom:10px;padding:6px 10px;border:none;border-radius:6px;background:#666;color:#fff;font-weight:600;cursor:pointer;}
+.doc-card .body {padding:12px 12px 14px;display:flex;flex-direction:column;gap:8px;}
+.doc-card .title-input {border:none;font-weight:700;font-size:1.1rem;padding:0;margin:0;}
+.doc-card .title-input:focus {outline:2px solid var(--color-primary-soft);}
+.doc-card .teaser-input {width:100%;min-height:70px;border:none;resize:vertical;padding:0;font-size:0.95rem;line-height:1.5;color:#444;}
+.doc-card .teaser-input:focus {outline:2px solid var(--color-primary-soft);}
+.doc-card .authors-input {border:none;padding:0;font-size:0.85rem;color:#666;}
+.doc-card input::placeholder, .doc-card textarea::placeholder {color:#999;}
+/* Filter row styles */
+.filter-row{gap:8px;}
+.filter-row input{padding:8px 10px;border:1px solid #ccc;border-radius:6px;font:inherit;width:100%;}
+</style>{% endblock %}
+{% block content %}
+<h1 class="page-title">Dokumente</h1>
+<div class="doc-layout" data-can-public="{{ 'true' if can_documents and can_redaktion else 'false' }}">
+  <div>
+    <div id="docList" class="doc-list"></div>
+  </div>
+  <div class="doc-detail" id="docDetail">
+    <div class="empty-hint">Bitte links ein Dokument auswählen oder die Karte „Neues Dokument“ anklicken.</div>
+  </div>
+  <div class="doc-comments" id="docComments">
+    <div class="empty-hint">Anmerkungen erscheinen hier, sobald ein Dokument geöffnet ist.</div>
+  </div>
+</div>
+<script>
+// Flag aus Serverrechten: Öffentlich darf nur gesetzt werden, wenn beide Rechte vorhanden sind
+(() => { const layout = document.querySelector('.doc-layout'); window.canSetPublic = !!(layout && layout.dataset.canPublic==='true'); })();
+const state = { list: [], active: null, filterText: '' };
+// Upload-Dedupe/Status
+const uploadState = { inFlight: false, lastSig: null, ts: 0 };
+function badge(st){ return `<span class="badge ${st}">${st==='draft'?'Entwurf':st==='released'?'Freigegeben':'Zurückgezogen'}</span>`; }
+function shortIso(ts){ if(!ts) return ''; return ts.replace('T',' ').replace(/\..*/,'').replace(/:..$/,''); }
+function shortDate(ts){ if(!ts) return ''; const s = ts.includes('T') ? ts.split('T')[0] : ts.split(' ')[0]; return s; }
+function escapeHtml(s){ return (s||'').replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
+async function loadDocs(){
+  const res = await fetch('/api/documents');
+  if(!res.ok){ document.getElementById('docList').innerHTML='<div style="color:var(--color-primary);font-size:0.8rem;">Fehler beim Laden.</div>'; return; }
+  const data = await res.json(); state.list = data.documents||[]; renderList(); if(state.active){ const f=state.list.find(d=>d.id===state.active.id); if(f) openDoc(f.id); }
+}
+function matchesFilter(d, q){
+  const t = (q||'').trim().toLowerCase(); if(!t) return true;
+  const hay = ((d.title||'')+' '+(d.authors||'')+' '+(d.teaser||'')).toLowerCase();
+  return hay.includes(t);
+}
+function renderList(){
+  // preserve caret position in filter input while re-rendering
+  let caretPos = null;
+  const oldFilter = document.getElementById('docFilter');
+  if (oldFilter && document.activeElement === oldFilter) {
+    try { caretPos = oldFilter.selectionStart; } catch(e) { caretPos = null; }
+  }
+  const box = document.getElementById('docList');
+  const all = state.list.slice().sort((a,b)=>(b.updated_at||b.created_at||'').localeCompare(a.updated_at||a.created_at||''));
+  const docs = all.filter(d=>matchesFilter(d, state.filterText));
+  const parts = [];
+  const newActive = state.active && state.active.id==='__new__';
+  parts.push(`<div class="doc-item new-item ${newActive?'active':''}" onclick="openNew()" style="border:2px dashed #bbb;background:#fafafa;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:86px;">
+  <div style="font-size:2rem;line-height:1;color:var(--color-primary);">+</div>
+    <div style="font-size:0.8rem;font-weight:600;">Neues Dokument</div>
+  </div>`);
+  // Filter row under the new card
+  parts.push(`<div class="doc-item filter-row" style="cursor:default;">
+    <label style="display:block;font-size:0.75rem;color:#555;">Filtern</label>
+    <input id="docFilter" type="text" value="${escapeHtml(state.filterText||'')}" placeholder="Titel, Autor oder Teaser…" oninput="state.filterText=this.value; renderList();" />
+  </div>`);
+    docs.forEach(d=>{
+      const active = state.active && state.active.id===d.id;
+      const typeBadge = `<span class=\"badge\" style=\"background:#eef5ff;color:#164b9a;\">${(d.type==='link')?'Link':'Datei'}</span>`;
+      const pubCls = (d.public===true) ? ' public' : '';
+      parts.push(`<div class=\"doc-item${pubCls} ${active?'active':''}\" onclick=\"openDoc(${d.id})\">`
+      + `<div class=\"title\">${escapeHtml(d.title||'(ohne Titel)')} ${typeBadge} ${badge(d.status||'draft')} ${d.public?'<span class=\\\"badge\\\" style=\\\"background:#eef5ff;color:#164b9a;\\\">Public</span>':''}</div>`
+      + `<div style=\"font-size:0.65rem;color:#666;\">#${d.id} • ${shortIso(d.created_at)}${d.published_at?' • veröffentlicht '+shortIso(d.published_at):''}</div>`
+      + `</div>`);
+  });
+  if(!docs.length){
+    parts.push(`<div class=\"doc-item\" style=\"border-style:dashed;opacity:.8;\">Keine Treffer.</div>`);
+  }
+  box.innerHTML = parts.join('');
+  if (caretPos !== null) {
+    const nf = document.getElementById('docFilter');
+    if (nf) {
+      nf.focus();
+      try { nf.setSelectionRange(caretPos, caretPos); } catch(e) {}
+    }
+  }
+}
+function openDoc(id){
+  const d = state.list.find(x=>x.id===id); if(!d) return; state.active = d;
+  document.getElementById('docDetail').innerHTML = renderForm(d);
+  const comments = document.getElementById('docComments'); if(comments){ comments.innerHTML = renderComments(d) + renderCommentForm(d); }
+  updatePreviewBtn();
+}
+function openNew(){
+  const d = { id: '__new__', type: 'file', title: '', authors: '', teaser: '', image: '', file_path: '', status: 'draft', public: false, created_at: new Date().toISOString() };
+  state.active = d;
+  document.getElementById('docDetail').innerHTML = renderForm(d);
+  const comments = document.getElementById('docComments'); if(comments){ comments.innerHTML = '<div class="empty-hint">Anmerkungen erscheinen hier, sobald das Dokument angelegt ist.</div>'; }
+}
+function renderForm(d){
+  const isNew = !d || !d.id || d.id==='__new__';
+  const dtype = (d && d.type) ? (d.type==='link'?'link':'file') : 'file';
+  const top = d ? (`<div style="font-size:0.8rem;color:#555;margin-bottom:6px;">`
+    + `<span class="badge ${d.status} clickable" onclick="cycleStatus(${d.id})" title="Status wechseln">${d.status==='draft'?'Entwurf':d.status==='released'?'Freigegeben':'Zurückgezogen'}</span>`
+    + ` | Erstellt ${shortDate(d.created_at)}${d.updated_at? ' | Update '+shortDate(d.updated_at):''}`
+  + `</div>`) : '';
+  const publicCtl = (window.canSetPublic===true)
+    ? `<div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin-top:10px;">
+          ${`
+            <input type="hidden" name="public" value="${d&&d.public?'true':'false'}" />
+            ${window.canSetPublic===true
+              ? `<span class="badge ${d&&d.public?'released':'draft'}" onclick="togglePublic()" title="Klick zum Umschalten">${d&&d.public?'publik':'intern'}</span>`
+              : `<span class="badge" style="opacity:.6;" title="Nur mit Rechten ‘documents’ und ‘redaktion’">${d&&d.public?'publik':'intern'}</span>`}
+          `}
+        </div>`
+    : `<label class="inline" style="margin:0;opacity:.6;" title="Nur mit Rechten ‘documents’ und ‘redaktion’"><input type="checkbox" disabled /> Öffentlich</label>`;
+  const typeCtl = `<select name="type" onchange="changeType(this.value)" style="padding:6px 8px;">
+    <option value="file" ${dtype==='file'?'selected':''}>Datei</option>
+    <option value="link" ${dtype==='link'?'selected':''}>Link</option>
+  </select>`;
+  const fileCtl = (dtype==='file')
+    ? `
+      <input type="hidden" name="file_path" value="${escapeHtml((d&&d.file_path)||'')}" />
+      <input type="file" id="docFile" accept="application/pdf,image/*" onchange="uploadFile()" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;" />
+      <label for="docFile" class="secondary" style="display:inline-block;padding:6px 10px;border:none;border-radius:6px;background:#666;color:#fff;font-weight:600;cursor:pointer;">Datei wählen</label>
+    `
+    : `
+      <input name="file_path" placeholder="URL (https://...)" style="flex:1;min-width:240px;" value="${escapeHtml((d&&d.file_path)||'')}" oninput="updatePreviewBtn()" />
+    `;
+  return (top
+    + `<form id="editForm" onsubmit="saveDocument(event)">`
+    + (isNew?'':`<input type="hidden" name="id" value="${d.id}" />`)
+    + `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px;">${publicCtl} ${typeCtl} ${fileCtl}</div>`
+    + `<div id="uploadMsg" class="empty-hint" style="margin-top:6px;"></div>`
+    + `<div class="doc-card" style="margin-top:10px;">`
+      + `<div class="thumb">`
+        + `${d&&d.image?`<img src="${escapeHtml(d.image)}" alt="Teaser">`:`<div style="color:#777;font-size:0.8rem;">Kein Bild</div>`}`
+        + `<input type="hidden" name="image" value="${escapeHtml((d&&d.image)||'')}" />`
+        + `<input type="file" id="imgFile" accept="image/*" onchange="uploadImage()" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;" />`
+        + `<label for="imgFile" class="change-btn">Bild wählen</label>`
+      + `</div>`
+      + `<div class="body">`
+        + `<input class="title-input" name="title" placeholder="Titel" value="${escapeHtml((d&&d.title)||'')}" required />`
+        + `<textarea class="teaser-input" name="teaser" rows="3" placeholder="Kurzbeschreibung">${escapeHtml((d&&d.teaser)||'')}</textarea>`
+        + `<input class="authors-input" name="authors" placeholder="Autoren" value="${escapeHtml((d&&d.authors)||'')}" />`
+      + `</div>`
+    + `</div>`
+    + `<div class="action-bar">`
+      + `<button type="button" id="previewBtn" class="secondary" onclick="openPreview()" ${d&&d.file_path?'':'disabled'}>Anzeigen</button>`
+      + `<button type="submit">${isNew?'Anlegen':'Speichern'}</button>`
+      + `${isNew?'':`<button type="button" class="secondary" style="background:var(--color-primary-dark);" onclick="deleteDoc(${d.id})">Löschen</button>`}`
+    + `</div>`
+    + `</form>`);
+}
+async function uploadFile(){
+    const fi = document.getElementById('docFile');
+    const box = document.getElementById('uploadMsg');
+    if(!fi || !fi.files || !fi.files.length){ box.innerText='Bitte eine Datei wählen.'; return; }
+    const file = fi.files[0];
+    const sig = `${file.name}|${file.size}|${file.lastModified||0}`;
+    const now = Date.now();
+    if(uploadState.inFlight){ console.debug('Upload already in progress, skipping'); return; }
+    if(uploadState.lastSig === sig && (now - uploadState.ts) < 5000){ console.debug('Duplicate upload suppressed'); return; }
+    uploadState.inFlight = true; uploadState.lastSig = sig; uploadState.ts = now;
+    try {
+      const fd = new FormData();
+      fd.append('file', file, file.name);
+      // Fallback für Browser, die im multipart-Feld keinen Dateinamen mitsenden
+      fd.append('filename', file.name || '');
+      let res = await fetch('/api/documents/upload', {method:'POST', body: fd, credentials: 'same-origin', headers: {'X-Filename': file.name || ''}});
+      if(!res.ok){
+        // Wenn Proxy multipart zerstört: versuche Raw-Body-Fallback
+        try {
+          const err = await res.json();
+          if((err.error||'') === 'bad_multipart'){
+            res = await fetch('/api/documents/upload?filename='+encodeURIComponent(file.name), {
+              method: 'POST',
+              headers: {'Content-Type': (file.type || 'application/octet-stream'), 'X-Filename': file.name},
+              body: file,
+              credentials: 'same-origin'
+            });
+          }
+        } catch(_) {}
+      }
+      if(res.ok){ const data = await res.json(); const inp = document.querySelector('#editForm input[name="file_path"]'); if(inp){ inp.value = data.path; }
+        box.innerHTML = `<span class="badge" style="background:#e2f5e7;color:#1d6d30;">OK</span> <span style="color:#555;">${escapeHtml(file.name)} → ${escapeHtml(data.path)}</span>`; fi.value='';
+        const pb = document.getElementById('previewBtn'); if(pb){ pb.disabled = false; }
+      }
+      else { let detail=''; try{ const err=await res.json(); detail = (err.error||'') + ' ' + (err.detail||'') + (err.sniff?(' sniff:'+err.sniff):''); box.innerHTML = `<span class=\"badge withdrawn\">Fehler ${res.status}</span> ${escapeHtml(detail||'Upload fehlgeschlagen')} <span style=\"color:#555;\">(${escapeHtml(file.name)})</span>`; } catch(e){ const raw=await res.text(); box.innerHTML=`<span class=\"badge withdrawn\">Fehler ${res.status}</span> ${escapeHtml(raw.slice(0,200))} <span style=\"color:#555;\">(${escapeHtml(file.name)})</span>`; } console.error('Upload failed', res.status); }
+    } finally {
+      uploadState.inFlight = false;
+      uploadState.ts = Date.now();
+    }
+  }
+  function togglePublic(){
+    if(window.canSetPublic !== true) return;
+    const f = document.getElementById('editForm'); if(!f) return;
+    const inp = f.querySelector('input[name="public"]'); if(!inp) return;
+    const now = (inp.value === 'true');
+    const next = !now; inp.value = next ? 'true' : 'false';
+    const tag = f.querySelector('.badge.released, .badge.draft');
+    if(tag){
+      tag.textContent = next ? 'publik' : 'intern';
+      tag.classList.toggle('released', next);
+      tag.classList.toggle('draft', !next);
+    }
+    if(state.active){ state.active.public = next; }
+  }
+  async function cycleStatus(did){
+    // Find current status
+    const d = state.list.find(x=>x.id===did) || state.active;
+    const cur = (d && d.status) || 'draft';
+    const order = ['draft','released','withdrawn'];
+    const idx = order.indexOf(cur);
+    const next = order[(idx+1) % order.length];
+    try {
+      const res = await fetch('/api/documents/'+did, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ status: next }) });
+      if(res.ok){ await loadDocs(); openDoc(did); }
+    } catch(e){}
+  }
+  function openPreview(){
+    const form = document.getElementById('editForm'); if(!form) return;
+    const tsel = form.querySelector('select[name="type"]'); const t = tsel ? tsel.value : 'file';
+    let href = '';
+    if(t === 'link'){
+      const urlInp = form.querySelector('input[name="file_path"]'); href = (urlInp && urlInp.value || '').trim();
+    } else {
+      const fp = form.querySelector('input[name="file_path"]'); href = (fp && fp.value || '').trim();
+    }
+    if(!href){ return; }
+    try { window.open(href, '_blank'); } catch(e) {}
+  }
+  function updatePreviewBtn(){
+    const form = document.getElementById('editForm'); if(!form) return;
+    const tsel = form.querySelector('select[name="type"]'); const t = tsel ? tsel.value : 'file';
+    let has = false;
+    if(t === 'link'){
+      const urlInp = form.querySelector('input[name="file_path"]'); has = !!(urlInp && urlInp.value.trim());
+    } else {
+      const fp = form.querySelector('input[name="file_path"]'); has = !!(fp && fp.value.trim());
+    }
+    const pb = document.getElementById('previewBtn'); if(pb){ pb.disabled = !has; }
+  }
+  function changeType(val){
+    const f = document.getElementById('editForm'); if(!f) return;
+    const newType = (val==='link'?'link':'file');
+    // preserve any current file_path value typed by user
+    let curPath = '';
+    const fp = f.querySelector('input[name="file_path"]');
+    if (fp) { curPath = fp.value; }
+    if (state.active) {
+      state.active.type = newType;
+      if (curPath) { state.active.file_path = curPath; }
+      // Re-render detail from current state without fetching again
+      const el = document.getElementById('docDetail');
+      if (el) { el.innerHTML = renderForm(state.active); }
+      // update preview button state
+      updatePreviewBtn();
+    }
+  }
+  async function uploadImage(){
+    const fi = document.getElementById('imgFile');
+    if(!fi.files || !fi.files.length){ return; }
+    const file = fi.files[0];
+    const fd = new FormData(); fd.append('file', file, file.name);
+    const setThumb = (src) => {
+      const form = document.getElementById('editForm'); if(!form) return;
+      const thumb = form.querySelector('.doc-card .thumb'); if(!thumb) return;
+      let img = thumb.querySelector('img');
+      if(img){ img.src = src; img.style.display = 'block'; }
+      else {
+        // Insert image element before the change button
+        const changeBtn = thumb.querySelector('label.change-btn');
+        img = document.createElement('img'); img.src = src; img.alt = 'Teaser';
+        if(changeBtn){ thumb.insertBefore(img, changeBtn); }
+        else { thumb.appendChild(img); }
+      }
+    };
+    try {
+      const res = await fetch('/api/upload/image', {method:'POST', body: fd, credentials: 'same-origin'});
+      if(res.ok){ const data = await res.json(); const inp = document.querySelector('#editForm input[name="image"]'); if(inp){ inp.value = data.path; } setThumb(data.path); fi.value=''; return; }
+    } catch(e) {
+      // gehe zum Fallback
+    }
+    // Fallback: Raw-Body Upload mit X-Filename Header
+    try {
+      const res2 = await fetch('/api/upload/image?filename='+encodeURIComponent(file.name), {
+        method: 'POST',
+        headers: {'Content-Type': file.type || 'application/octet-stream', 'X-Filename': file.name},
+        body: file,
+        credentials: 'same-origin'
+      });
+      if(res2.ok){ const data = await res2.json(); const inp = document.querySelector('#editForm input[name="image"]'); if(inp){ inp.value = data.path; } setThumb(data.path); fi.value=''; return; }
+    } catch(e){
+      // ignore UI message here; console is enough
+    }
+  }
+async function setStatus(id, st){ const res=await fetch('/api/documents/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:st})}); if(res.ok){ await loadDocs(); openDoc(id);} }
+function cycleStatus(id){ const d=state.list.find(x=>x.id===id); if(!d) return; const cur=(d.status||'draft'); const next=(cur==='draft')?'released':(cur==='released'?'withdrawn':'draft'); setStatus(id, next); }
+async function saveDocument(e){
+  e.preventDefault(); const fd=new FormData(e.target);
+  const hasId = !!fd.get('id');
+  const payload = { title:fd.get('title'), authors:fd.get('authors'), teaser:fd.get('teaser'), image:fd.get('image'), file_path:fd.get('file_path'), type: (fd.get('type')==='link'?'link':'file') };
+  if(window.canSetPublic===true){ const pv = fd.get('public'); payload.public = (pv==='on' || pv==='true' || pv===true); }
+  let res;
+  if(hasId){ const id=parseInt(fd.get('id')); res=await fetch('/api/documents/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}); }
+  else { res=await fetch('/api/documents',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}); }
+  if(res.ok){ await loadDocs(); if(hasId){ openDoc(parseInt(fd.get('id'))); } else { const data=await res.json(); openDoc(data.id); } }
+}
+async function deleteDoc(id){ if(!confirm('Dokument wirklich löschen?')) return; const res=await fetch('/api/documents/'+id,{method:'DELETE'}); if(res.ok){ state.active=null; await loadDocs(); document.getElementById('docDetail').innerHTML='<div class="empty-hint">Gelöscht. Bitte ein anderes Dokument wählen.</div>'; } }
+function renderComments(d){ const cs=d.comments||[]; const disabled=d.status!=='draft'; const head='<h3 style="margin-top:20px;font-size:1rem;">Anmerkungen</h3>'; if(!cs.length) return head+`<div class="empty-hint">${disabled?'Keine Anmerkungen möglich (nicht Entwurf).':'Noch keine Anmerkungen.'}</div>`; return head + cs.sort((a,b)=> a.id-b.id).map(c=>`<div class="comment"><div>${escapeHtml(c.text)}</div><small>#${c.id} von ${escapeHtml(c.author||'user')} • ${shortIso(c.created_at)}</small><div style="text-align:right;margin-top:4px;"><button type="button" class="secondary" style="background:#999;" onclick="deleteComment(${d.id},${c.id})">Entfernen</button></div></div>`).join(''); }
+function renderCommentForm(d){ if(d && d.status!=='draft') return ''; return `<form id="commentForm" onsubmit="addComment(event)"><textarea name="text" rows="3" placeholder="Anmerkung hinzufügen" required></textarea><button type="submit" style="align-self:flex-start;">Speichern</button></form>`; }
+async function deleteComment(did,cid){ if(!confirm('Anmerkung löschen?')) return; const res=await fetch(`/api/documents/${did}/comments/${cid}`,{method:'DELETE'}); if(res.ok){ await loadDocs(); openDoc(did);} }
+async function addComment(e){ e.preventDefault(); if(!state.active) return; const fd=new FormData(e.target); const text=fd.get('text'); const res=await fetch(`/api/documents/${state.active.id}/comments`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})}); if(res.ok){ e.target.reset(); await loadDocs(); openDoc(state.active.id);} }
+// (Entfernt: alte Formular-Handler für nicht mehr existierende Elemente newDocForm/uploadForm)
+loadDocs();
+</script>
+{% endblock %}

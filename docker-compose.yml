@@ -1,0 +1,15 @@
+version: '3.8'
+
+services:
+  bessermacher:
+    build: .
+    ports:
+      - "5019:5019"
+    environment:
+      - FLASK_ENV=development
+      - FLASK_DEBUG=1
+    container_name: bessermacher-app
+    restart: unless-stopped
+    volumes:
+      - .:/app
+    command: python app.py

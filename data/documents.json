@@ -1,0 +1,52 @@
+{
+  "documents": [
+    {
+      "id": 1,
+      "title": "AEK Selbstverständnis",
+      "authors": "Knut Löschke",
+      "group": "",
+      "created_at": "2025-09-11T16:56:22.126136",
+      "published_at": null,
+      "status": "draft",
+      "public": false,
+      "file_path": "/static/docs/Final-2025-05-23_-_Strategie_Bad_Schandauer_Kreis_1.pdf",
+      "comments": [],
+      "updated_at": "2025-10-12T13:50:49.879425",
+      "teaser": "Was steht hinter \"aus eigener Kraft\" ?",
+      "image": "/static/image/10091335_M1300x866C870x580o0x0.webp",
+      "type": "file"
+    },
+    {
+      "id": 3,
+      "title": "Die Regierung hat keine Vision für unser Land",
+      "authors": "Matthias Berger (Sonntagswoche)",
+      "group": "",
+      "teaser": "Schlimmer noch: sie hat keinerlei Reformwillen. Jeden Tag dasselbe Theaterstück mit hochbezahlten Polit-Schauspielern.",
+      "image": "/static/image/Screenshot_2025-10-11_134152.jpg",
+      "created_at": "2025-10-11T11:39:26.938302",
+      "published_at": "2025-10-11T11:39:26.938302",
+      "status": "released",
+      "public": true,
+      "file_path": "/static/docs/G29wwxDXgAAECHV.jpg",
+      "comments": [],
+      "updated_at": "2025-10-12T13:27:25.313679",
+      "type": "file"
+    },
+    {
+      "id": 4,
+      "title": "Diskrepanzen bei der Sachsenwahl",
+      "authors": "Matthias Hertel",
+      "group": "",
+      "teaser": "Die Differenz von 45.000 Stimmen bleibt unaufgeklärt. \"Irrelevant\" meint der sächsiche Landtagspräsident, Zwischenergebnisse seien ja gar nicht Teil der Wahl ...",
+      "image": "/static/image/SaxsonWahl_Kopie.jpg",
+      "type": "link",
+      "created_at": "2025-10-12T12:27:14.028537",
+      "published_at": "2025-10-12T12:27:42.005617",
+      "status": "released",
+      "public": true,
+      "file_path": "https://www.achgut.com/artikel/wo_sind_45.000_stimmen_der_saechsischen_waehler/",
+      "comments": [],
+      "updated_at": "2025-10-12T12:29:09.910703"
+    }
+  ]
+}

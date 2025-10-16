@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}Personen – Aus eigener Kraft{% endblock %}
+{% block content %}
+<div class="card-page-head" style="display:flex;align-items:baseline;gap:18px;margin-bottom:26px;flex-wrap:wrap;max-width:900px;">
+  <h1 class="page-title" style="margin:0;">Personen</h1>
+  <a href="/personen/3d" style="text-decoration:none;font-weight:600;color:var(--color-primary);">3D</a>
+</div>
+<div class="grid person-list" style="gap:28px;">
+  <div data-block-key="personen.top" class="card-page-head" style="grid-column:1/-1;max-width:900px;margin:4px 0 10px;line-height:1.55;font-size:0.95rem;">
+  {{ content_block('personen.top', '<p>Hier kannst du eine kurze Einleitung zur Personenliste ergänzen. Dieser Text ist über die Redaktion inline bearbeitbar.</p>') }}
+  </div>
+  {% for p in people %}
+  {% set slug = p.slug or (p.name|slugify) %}
+    <article class="card person-card">
+      <a href="/personen/{{ slug }}" class="person-link" style="text-decoration:none;color:inherit;">
+  {% if p.image %}<img src="{{ p.image }}" alt="{{ p.name }}" loading="lazy" />{% else %}<div style="aspect-ratio:0.89/1;display:flex;align-items:center;justify-content:center;font-size:0.8rem;color:#666;background:#fafafa;border:1px dashed var(--color-border);">Kein Bild</div>{% endif %}
+        <h3 style="margin:12px 0 4px; font-size:1.05rem;">{{ p.name }}</h3>
+        {% if p.city %}<div class="meta-muted">{{ p.city }}</div>{% endif %}
+        {% if p.slogan %}<div style="font-size:0.8rem; margin-top:4px;">{{ p.slogan }}</div>{% endif %}
+      </a>
+    </article>
+  {% else %}
+    <div class="alert">Noch keine Personen erfasst.</div>
+  {% endfor %}
+  <article class="card person-card" style="display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;min-height:240px;background:linear-gradient(135deg,#f5f9f6,#ffffff);">
+  <div style="font-weight:600;font-size:1.05rem;">Bewerbung zum AeK-Netzwerk</div>
+    <p style="font-size:0.8rem;line-height:1.4;margin:8px 0 14px;color:#555;max-width:200px;">Mitmachen, Impulse geben oder vorstellen lassen.</p>
+    <a href="/kontakt" class="btn" style="text-decoration:none;">Kontakt</a>
+  </article>
+  <div data-block-key="personen.bottom" class="card-page-foot" style="grid-column:1/-1;max-width:900px;margin:14px 0 0;line-height:1.55;font-size:0.95rem;">
+  {{ content_block('personen.bottom', '<p>Möchtest du dich einbringen oder jemanden vorschlagen? <a href="/kontakt">Schreib uns</a>.</p>') }}
+  </div>
+</div>
+{% endblock %}

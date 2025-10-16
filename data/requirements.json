@@ -1,0 +1,77 @@
+{
+  "requirements": [
+    {
+      "id": 4,
+      "title": "Puchnachrichten bei öffentlichen Artikel",
+      "description": "eine selbsttätige Nachricht für Artikel wäre gut",
+      "status": "rejected",
+      "created_at": "2025-10-09T11:07:01.896992",
+      "updated_at": "2025-10-10T14:23:06.962737",
+      "comments": [
+        {
+          "id": 1,
+          "text": "Vielleicht in Kombination mit einer Puchnachricht, wenn etwas kommentiert wird?",
+          "author": "admin",
+          "created_at": "2025-10-09T11:56:43.735789"
+        },
+        {
+          "id": 2,
+          "text": "Beschreibe mal genauer. ... email? an wen? wie oft?",
+          "author": "admin",
+          "created_at": "2025-10-09T12:02:24.727378"
+        },
+        {
+          "id": 3,
+          "text": "Das ist eine gute Frage. Es kam der Wunsch auf, wenn z.B. Arbeitsdokumente eingestellt werden, dass die Teilnehmer darüber informiert werden. Dann kann Jeder nach freier Zeiteinteilung in die Webseite schauen.",
+          "author": "admin",
+          "created_at": "2025-10-10T05:42:44.437594"
+        },
+        {
+          "id": 4,
+          "text": "meistens stellt man das wieder ab wenn man die ersten Mails bekommen hat weil es nervt ... in der implementierung ist es etwas aufwendig, weil wir noch kein eigenes aek mailsystem haben",
+          "author": "admin",
+          "created_at": "2025-10-10T14:23:06.962729"
+        }
+      ],
+      "topic": "",
+      "updated_by": "mhe"
+    },
+    {
+      "id": 5,
+      "title": "Personenliste Reihenfolge",
+      "description": "Die Reihenfolge der Personenliste muss veränderbar sein. ggf. pert Zufall?",
+      "status": "done",
+      "created_at": "2025-10-09T11:37:09.012399",
+      "updated_at": "2025-10-10T14:07:28.532005",
+      "comments": [],
+      "topic": "webseite"
+    },
+    {
+      "id": 7,
+      "title": "inkorrekte PDF in ARTIKEL",
+      "description": "AEK Selbstverständnis\nWas steht hinter \"aus eigener Kraft\" ?\nKnut Löschke • 9. Oktober 2025 - stammt NICHT von Knut L., ist von AH - Strukturgedanken AEK",
+      "status": "in_progress",
+      "created_at": "2025-10-10T07:12:43.490060",
+      "updated_at": "2025-10-10T14:06:43.807121",
+      "comments": [
+        {
+          "id": 1,
+          "text": "Bitte in den Anforderungen nur Sachen einstellen, die die It betreffen ... der bereich ist nicht gedacht für inhaltliche arbeit ... \n\nFür die Dokumente gibt es einegene Möglichkeiten für Anmerkungen (wenn sie noch nicht freigegeben sind)\n\ndie Dokumente sind auch nur als Demo eingestellt (damit man sieht wie es aussehen würde wenn etwas drin wäre )",
+          "author": "admin",
+          "created_at": "2025-10-10T08:48:43.368446"
+        }
+      ],
+      "topic": "inhalte"
+    },
+    {
+      "id": 8,
+      "title": "Template für Videos",
+      "description": "Wir brauchen eine kurze Beschreibung für den Aufbau der Vorstellungsvideos",
+      "status": "open",
+      "topic": "kommunikation",
+      "created_at": "2025-10-10T14:10:42.626316",
+      "updated_at": "2025-10-10T14:10:42.626316",
+      "comments": []
+    }
+  ]
+}

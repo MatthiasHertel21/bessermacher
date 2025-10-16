@@ -1,0 +1,563 @@
+{% extends 'base.html' %}
+{% block title %}3D Netzwerk – Personen – Aus eigener Kraft{% endblock %}
+{% block head_extra %}<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>{% endblock %}
+{% block content %}
+<!-- Heading moved into viewer box -->
+<style>
+  :root { --bg: var(--color-bg); --ink:#111; --muted:#666; --brand: var(--color-primary); --brand-dark: var(--color-primary-dark); --brand-soft: var(--color-primary-soft); --cardGap:10px; }
+    html, body { height:100%; }
+    body { margin:0; background:var(--bg); color:var(--ink); font-family:Arial, sans-serif; }
+    #app { display:flex; flex-direction:column; min-height:100vh; }
+  /* Removed global header override to avoid shifting the site header alignment */
+  /* scope layout to #app main to avoid affecting base layout */
+  #app main { flex:1; display:flex; gap:28px; padding:12px; align-items:stretch; }
+  #viewer { position:relative; flex:1 1 auto; background:#fff; border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,0.07); overflow:hidden; min-height:420px; height: clamp(420px, 64vh, 720px); }
+  /* Cap the left column width inside the container on wide screens and avoid collapsing */
+  #viewer { max-width: 720px; min-width: 560px; }
+  #card { flex:0 0 420px; width:420px; background:#fff; border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,0.07); padding:14px; display:flex; flex-direction:column; gap:var(--cardGap); min-height:420px; height: clamp(420px, 64vh, 720px); }
+    #container { position:relative; width:100%; height:100%; }
+  .name { font-weight:800; font-size:1.4rem; line-height:1.2; }
+  .slogan { font-size:1rem; color:var(--brand); font-weight:700; line-height:1.2; }
+  .meta { color:var(--muted); font-size:0.95rem; }
+  .bio { line-height:1.5; color:#222; white-space: pre-wrap; }
+  .links { margin-top:auto; }
+  .links a { display:inline-block; margin:6px 10px 0 0; color:#fff; background:var(--brand); padding:6px 10px; border-radius:8px; text-decoration:none; font-weight:600; font-size:0.95rem; }
+  .links a:hover { background: var(--brand-dark); text-decoration:none; }
+  .nav-bottom { display:flex; gap:8px; align-items:center; justify-content:flex-end; }
+  .nav-bottom button { padding:8px 12px; border:none; border-radius:8px; background:var(--brand); color:#fff; cursor:pointer; font-weight:700; }
+  .nav-bottom button:hover { background: var(--brand-dark); }
+  .count { color:var(--muted); font-weight:600; }
+  @media (max-width: 980px){ #app main { flex-direction:column; gap:16px; } #viewer, #card { flex:1 1 auto; width:auto; height: 56vh; min-height: 360px; } #viewer{ max-width: none; min-width: 0; } }
+  @media (max-width: 640px){ #viewer { min-height: 340px; height: 46vh; } #card { height:auto; min-height: 280px; } }
+  </style>
+  <div id="app" style="margin-top:0;">
+    <main>
+      <section id="viewer" style="width:100%;">
+        <div class="viewer-head" style="position:absolute;top:16px;left:20px;right:20px;display:flex;justify-content:flex-start;align-items:baseline;gap:16px;z-index:5;">
+          <a href="/personen" class="meta-muted" style="font-weight:600;font-size:0.9rem;white-space:nowrap;">&larr; Listenansicht</a>
+        </div>
+        <div id="container"></div>
+      </section>
+  <aside id="card" style="overflow:hidden;display:flex;flex-direction:column;max-width:420px;">
+        <!-- Hidden Home intro HTML to use when face 1 (logo) is front -->
+        <div id="home-intro-html" style="display:none;">{{ content_block('home.intro', '<p>Willkommen bei Aus eigener Kraft.</p>') }}</div>
+        <div class="name" id="name" style="background:#f5f5f5;padding:10px 12px;border-radius:8px;font-size:1.2rem;font-weight:600;">—</div>
+        <div class="slogan" id="slogan">—</div>
+        <div class="meta" id="city">—</div>
+        <div class="bio" id="bio" style="margin-top:6px;">—</div>
+        <div id="tags" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;"></div>
+        <div class="links" id="links" style="margin-top:12px;"></div>
+        <div style="margin-top:auto;display:flex;justify-content:flex-end;">
+          <div class="nav-bottom" style="padding-top:12px;">
+            <div id="pos" class="count" style="margin-right:8px; color:#666; font-size:0.8rem; font-weight:600;">1 / 1</div>
+            <button id="prev">◀︎</button>
+            <button id="next">▶︎</button>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+  <script>
+    const state = { people: [], idx: 0 };
+
+    async function loadPeople(){
+      const res = await fetch('/api/bessermacher');
+      const data = await res.json();
+  const all = (data.people || []).filter(Boolean);
+  if (!all.length){ return; }
+  // Fisher-Yates shuffle (in-place copy) for initial random distribution
+  const shuffled = all.slice();
+  for (let i=shuffled.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]; }
+  // Take first 11 for faces (logo uses face 1). If weniger als 11 einfach alle.
+  state.people = shuffled.slice(0,11);
+  state.idx = 0;
+  document.getElementById('pos').textContent = `${Math.min(1,state.people.length)} / ${state.people.length||1}`;
+  updateCard();
+  viewer && viewer.setPeople(state.people);
+    }
+
+  function showHomeIntro(){
+      // Set card to show homepage intro when logo face is front
+      const home = document.getElementById('home-intro-html');
+      document.getElementById('name').textContent = 'Aus eigener Kraft';
+      document.getElementById('slogan').textContent = '';
+      document.getElementById('city').textContent = '';
+      document.getElementById('bio').innerHTML = home ? home.innerHTML : '';
+      document.getElementById('links').innerHTML = '';
+      document.getElementById('tags').innerHTML = '';
+      const posEl = document.getElementById('pos'); if(posEl) posEl.textContent = 'Logo';
+  }
+
+  function updateCard(){
+      const p = state.people[state.idx];
+      if (!p) return;
+      document.getElementById('name').textContent = p.name;
+      document.getElementById('slogan').textContent = p.slogan || '';
+      document.getElementById('city').textContent = p.city || '';
+      document.getElementById('bio').textContent = p.bio || '';
+      const links = document.getElementById('links');
+      links.innerHTML = '';
+      (p.links||[]).forEach(l=>{
+        const a = document.createElement('a'); a.href=l.url; a.target='_blank'; a.rel='noopener'; a.textContent=l.label||l.url; links.appendChild(a);
+      });
+    const tagBox = document.getElementById('tags');
+    tagBox.innerHTML='';
+  (p.tags||p.keywords||[]).forEach(t=>{ const s=document.createElement('span'); s.textContent=t; s.style.cssText='background:var(--brand-soft);color:var(--brand-dark);font-size:0.7rem;padding:4px 6px;border-radius:14px;font-weight:500;letter-spacing:.5px;'; tagBox.appendChild(s); });
+      document.getElementById('pos').textContent = `${state.idx+1} / ${state.people.length||1}`;
+  viewer && viewer.focusFace(state.idx);
+    }
+
+  document.getElementById('prev').addEventListener('click', ()=>{ if(!state.people.length) return; const n=state.people.length; state.idx=((state.idx-1)%n+n)%n; updateCard(); });
+  document.getElementById('next').addEventListener('click', ()=>{ if(!state.people.length) return; const n=state.people.length; state.idx=((state.idx+1)%n+n)%n; updateCard(); });
+    // Sync card when a face is clicked in the viewer
+    window.addEventListener('bms:faceSelected', (e)=>{
+      const face = e && e.detail && e.detail.face; if (!face) return;
+      if (face === 1){ showHomeIntro(); return; }
+      // faces 2..12 map to idx 0..(n-1) modulo n to handle duplicates when n<11
+      const n = state.people.length || 1;
+      const idx = ((face - 2) % n + n) % n;
+      state.idx = idx; updateCard();
+    });
+
+    class DekaViewer{
+      constructor(){
+        this.container = document.getElementById('container');
+        this.scene = new THREE.Scene();
+  // Fixed global roll offset determined empirically (144°) to correct uniform upside-down images
+  this.globalRollOffsetDeg = -144; // adjusted from +144 to -144 based on visual check
+        const rect = this.container.getBoundingClientRect();
+        const w = Math.max(1, rect.width);
+        const h = Math.max(300, rect.height || 0); // fallback height so canvas isn't 0
+  this.camera = new THREE.PerspectiveCamera(60, Math.max(0.1, w/Math.max(1, h)), 0.1, 100);
+  this.camera.position.set(0,0,5.2);
+        this.renderer = new THREE.WebGLRenderer({ antialias: true });
+        this.renderer.outputEncoding = THREE.sRGBEncoding;
+        this.renderer.setPixelRatio(window.devicePixelRatio||1);
+        this.renderer.setSize(w, h);
+  if (this.renderer.setClearColor) this.renderer.setClearColor(0xffffff,1);
+        this.container.appendChild(this.renderer.domElement);
+        // lights for MeshLambert materials
+        const amb = new THREE.AmbientLight(0xffffff, 0.8);
+        const dir = new THREE.DirectionalLight(0xffffff, 0.6); dir.position.set(2,3,4);
+        const hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 0.4);
+        this.scene.add(amb, dir, hemi);
+  this.mesh = null; this.textures = []; this.people = [];
+  this.baseUVsPerFace = new Map();
+  this.faceRollDeg = this.loadFaceRoll();
+        this.createMesh();
+  this.applyAllFaceUVRotationsFromState();
+        this.addEvents();
+  // Removed runtime tuner overlay (no longer needed in production)
+        this.animate();
+      }
+  setPeople(arr){ this.people = (arr||[]).filter(Boolean); this.loadFaceImages(); }
+  focusFace(i){ const face = ((i % 11) + 2); this.rotateTo(face); }
+      createMesh(){
+        // Geometry and 12 groups
+        let g = new THREE.DodecahedronGeometry(2,0).toNonIndexed();
+        g.clearGroups(); const tri = g.attributes.position.count/3; const per = Math.floor(tri/12); for(let i=0;i<12;i++){ g.addGroup(i*per*3, per*3, i);}        
+        // Bake per-face planar UVs using local face plane axes and uniform scale to 0..1
+        const pos = g.attributes.position; const uvs = new Float32Array(pos.count*2);
+        const setUV = (vi,u,v)=>{ uvs[vi*2]=u; uvs[vi*2+1]=v; };
+        this.baseUVsPerFace.clear();
+        for(let f=0; f<12; f++){
+          const grp = g.groups[f];
+          // compute centroid
+          let cx=0, cy=0, cz=0, n=0;
+          for(let i=grp.start; i<grp.start+grp.count; i++){ cx+=pos.array[i*3]; cy+=pos.array[i*3+1]; cz+=pos.array[i*3+2]; n++; }
+          cx/=n; cy/=n; cz/=n;
+          // estimate local axes from first tri
+          const ia = grp.start, ib = grp.start+1, ic = grp.start+2;
+          const ax = new THREE.Vector3(pos.array[ia*3],pos.array[ia*3+1],pos.array[ia*3+2]);
+          const bx = new THREE.Vector3(pos.array[ib*3],pos.array[ib*3+1],pos.array[ib*3+2]);
+          const cx3 = new THREE.Vector3(pos.array[ic*3],pos.array[ic*3+1],pos.array[ic*3+2]);
+          const e1 = new THREE.Vector3().subVectors(bx, ax);
+          const e2 = new THREE.Vector3().subVectors(cx3, ax);
+          const nrm = new THREE.Vector3().crossVectors(e1, e2).normalize();
+          let uAxis = e1.clone().sub(nrm.clone().multiplyScalar(e1.dot(nrm))); if (uAxis.lengthSq()===0) uAxis.set(1,0,0); else uAxis.normalize();
+          let vAxis = new THREE.Vector3().crossVectors(nrm, uAxis).normalize();
+          // project and find uniform scale
+          const base = [];
+          let rMax = 0;
+          for(let i=grp.start; i<grp.start+grp.count; i++){
+            const vx=pos.array[i*3]-cx, vy=pos.array[i*3+1]-cy, vz=pos.array[i*3+2]-cz;
+            const U = vx*uAxis.x + vy*uAxis.y + vz*uAxis.z;
+            const V = vx*vAxis.x + vy*vAxis.y + vz*vAxis.z;
+            base.push({ index:i, U, V });
+            rMax = Math.max(rMax, Math.abs(U), Math.abs(V));
+          }
+          const uni = rMax>0 ? 0.5/rMax : 1;
+          const faceBase = [];
+          for (const v of base){
+            let u = 0.5 + v.U*uni;
+            let vv = 0.5 + v.V*uni;
+            // Re-introduce horizontal UV mirror to match spike orientation pipeline
+            u = 1.0 - u;
+            setUV(v.index, u, vv);
+            faceBase.push({ index: v.index, u, v: vv });
+          }
+          this.baseUVsPerFace.set(f+1, faceBase);
+        }
+        g.setAttribute('uv', new THREE.BufferAttribute(uvs,2));
+        const mats=[]; for(let i=0;i<12;i++){ const tex=new THREE.DataTexture(new Uint8Array([240,240,240]),1,1,THREE.RGBFormat); tex.needsUpdate=true; mats.push(new THREE.MeshLambertMaterial({map:tex, side:THREE.FrontSide, transparent:true})); }
+        this.mesh = new THREE.Mesh(g, mats); this.scene.add(this.mesh);
+      }
+
+      getDefaultFaceRoll(){ return { 1:-108, 2:-36, 3:-36, 4:-108, 5:-108, 6:108, 7:-36, 8:-36, 9:180, 10:-36, 11:36, 12:-36 }; }
+      loadFaceRoll(){
+        const ROLL_VERSION = '2025-08-11';
+        try{
+          const params = new URLSearchParams(window.location.search);
+          const forceReset = params.get('resetRoll') === '1';
+          const stored = localStorage.getItem('faceRollDeg');
+          const ver = localStorage.getItem('faceRollVersion');
+          if (!stored || forceReset || ver !== ROLL_VERSION){
+            const def = this.getDefaultFaceRoll();
+            localStorage.setItem('faceRollDeg', JSON.stringify(def));
+            localStorage.setItem('faceRollVersion', ROLL_VERSION);
+            return def;
+          }
+          const obj = JSON.parse(stored);
+          if (obj && typeof obj === 'object' && !Array.isArray(obj)) return obj;
+          const def = this.getDefaultFaceRoll();
+          localStorage.setItem('faceRollDeg', JSON.stringify(def));
+          localStorage.setItem('faceRollVersion', ROLL_VERSION);
+          return def;
+        }catch(_){ return this.getDefaultFaceRoll(); }
+      }
+      saveFaceRoll(){ try{ localStorage.setItem('faceRollDeg', JSON.stringify(this.faceRollDeg)); }catch(_){ } }
+      applyAllFaceUVRotationsFromState(){
+        if (!this.mesh || !this.mesh.geometry) return;
+        for (let i=1;i<=12;i++){
+          const deg = (this.faceRollDeg[i] || 0) + (this.globalRollOffsetDeg||0); this.applyFaceUVTransform(i, deg, 1, 1);
+        }
+      }
+
+      // Convex hull of current face UVs
+      computeFaceUvHull(face){
+        const geom = this.mesh && this.mesh.geometry; if (!geom) return [];
+        const g = geom.groups[face-1]; if (!g) return [];
+        const uvAttr = geom.getAttribute('uv'); if (!uvAttr) return [];
+        const uniq = new Map(); const pts=[];
+        for (let i=g.start; i<g.start+g.count; i++){
+          const u = uvAttr.array[i*2]; const v = uvAttr.array[i*2+1];
+          const key = `${u.toFixed(6)},${v.toFixed(6)}`;
+          if (uniq.has(key)) continue; uniq.set(key, true);
+          pts.push(new THREE.Vector2(u,v));
+        }
+        if (pts.length===0) return [];
+        pts.sort((A,B)=> A.x===B.x? A.y-B.y : A.x-B.x);
+        const cross=(o,a,b)=> (a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x);
+        const lower=[]; for(const p of pts){ while(lower.length>=2 && cross(lower[lower.length-2], lower[lower.length-1], p) <= 0) lower.pop(); lower.push(p); }
+        const upper=[]; for(const p of pts.slice().reverse()){ while(upper.length>=2 && cross(upper[upper.length-2], upper[upper.length-1], p) <= 0) upper.pop(); upper.push(p); }
+        const hull = lower.concat(upper.slice(1,-1));
+        // ensure CCW
+        let area=0; for (let i=0;i<hull.length;i++){ const a=hull[i], b=hull[(i+1)%hull.length]; area += a.x*b.y - a.y*b.x; }
+        return area<0 ? hull.reverse() : hull;
+      }
+
+      // AABB aspect after applying per-face roll around center
+      getFaceAABBAspectWithRoll(face){
+        const poly = this.computeFaceUvHull(face); if (!poly || poly.length<3) return 1;
+        const deg = this.faceRollDeg[face] || 0; const rad = THREE.Math.degToRad(deg);
+        const c = Math.cos(rad), s = Math.sin(rad);
+        let uMin=Infinity,uMax=-Infinity,vMin=Infinity,vMax=-Infinity;
+        for (const p of poly){
+          const du=p.x-0.5, dv=p.y-0.5;
+          const ur=du*c - dv*s + 0.5; const vr=du*s + dv*c + 0.5;
+          if (ur<uMin) uMin=ur; if (ur>uMax) uMax=ur; if (vr<vMin) vMin=vr; if (vr>vMax) vMax=vr;
+        }
+        const w=Math.max(1e-9, uMax-uMin), h=Math.max(1e-9, vMax-vMin);
+        return w/h;
+      }
+
+      // Apply rotation and anisotropic scale to base UVs then normalize AABB to [0,1], with safety margin and extra shrink on face 1
+      applyFaceUVTransform(face, deg, su=1, sv=1){
+        const base = this.baseUVsPerFace.get(face); if (!base) return;
+        const attr = this.mesh.geometry.getAttribute('uv');
+        const rad = THREE.Math.degToRad(deg||0); const c=Math.cos(rad), s=Math.sin(rad);
+        const tmp=[]; let uMin=Infinity,uMax=-Infinity,vMin=Infinity,vMax=-Infinity;
+        for (const v of base){
+          const du=v.u-0.5, dv=v.v-0.5;
+          const ur=(du*c - dv*s)*su; const vr=(du*s + dv*c)*sv;
+          const u=ur+0.5, vv=vr+0.5; tmp.push({index:v.index,u, v:vv});
+          if (u<uMin) uMin=u; if (u>uMax) uMax=u; if (vv<vMin) vMin=vv; if (vv>vMax) vMax=vv;
+        }
+        const w=Math.max(1e-9, uMax-uMin), h=Math.max(1e-9, vMax-vMin);
+  let margin=0.995;
+  if (face===1){
+    // Dynamic logo scaling; supports two modes:
+    // 1) Stored explicit margin (0<margin<1)
+    // 2) Stored scale >1 which multiplies default baseMargin (0.70)
+    const baseMargin = 0.70;
+    let marginVal = baseMargin;
+    // Backwards compatibility: logoMargin (direct margin) still honored if present and <1
+    const storedMargin = parseFloat(localStorage.getItem('logoMargin')||'');
+    if (isFinite(storedMargin) && storedMargin>0.05 && storedMargin<1){ marginVal = storedMargin; }
+    // New: logoScale (multiplier). If >1 overrides marginVal by baseMargin*scale
+    const storedScale = parseFloat(localStorage.getItem('logoScale')||'');
+    if (isFinite(storedScale) && storedScale>1){ marginVal = baseMargin * storedScale; }
+    // Clamp final margin to safe rendering band
+    margin = Math.min(0.98, Math.max(0.05, marginVal));
+  }
+        const scaleU = margin / w; const scaleV = margin / h;
+        const offU = -uMin*scaleU + (1 - margin)*0.5; const offV = -vMin*scaleV + (1 - margin)*0.5;
+        for (const t of tmp){ attr.array[t.index*2] = t.u*scaleU + offU; attr.array[t.index*2+1] = t.v*scaleV + offV; }
+        attr.needsUpdate=true;
+      }
+
+      cropImageToAspectCanvas(imgEl, aspect, targetHeight=1024){
+        const iw=imgEl.naturalWidth||imgEl.width, ih=imgEl.naturalHeight||imgEl.height; if (!(iw>0&&ih>0)) return this.fitImageContainToAspectCanvas(imgEl, aspect, targetHeight);
+        const imgAspect = iw/ih; let sx=0, sy=0, sw=iw, sh=ih;
+        if (imgAspect > aspect){ sw = Math.round(ih * aspect); sx = Math.floor((iw - sw)/2); }
+        else { sh = Math.round(iw / aspect); sy = Math.floor((ih - sh)/2); }
+        const outW = Math.round(targetHeight*aspect), outH = targetHeight;
+        const canvas=document.createElement('canvas'); canvas.width=outW; canvas.height=outH; const ctx=canvas.getContext('2d');
+        ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
+        ctx.drawImage(imgEl, sx, sy, sw, sh, 0, 0, outW, outH); return canvas;
+      }
+
+      fitImageContainToAspectCanvas(imgEl, aspect, targetHeight=1024){
+        const iw=imgEl.naturalWidth||imgEl.width, ih=imgEl.naturalHeight||imgEl.height; if (!(iw>0&&ih>0)) return this.cropImageToAspectCanvas(imgEl, aspect, targetHeight);
+        const outH = targetHeight, outW = Math.round(outH*aspect); const canvas=document.createElement('canvas'); canvas.width=outW; canvas.height=outH; const ctx=canvas.getContext('2d');
+        ctx.fillStyle='#fff'; ctx.fillRect(0,0,outW,outH);
+        const imgAspect = iw/ih; const scale = imgAspect>aspect ? (outW/iw) : (outH/ih); const dw=Math.round(iw*scale), dh=Math.round(ih*scale); const dx=Math.floor((outW-dw)/2), dy=Math.floor((outH-dh)/2);
+        ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high'; ctx.drawImage(imgEl, 0, 0, iw, ih, dx, dy, dw, dh); return canvas;
+      }
+      // Create a logo canvas with additional inner shrink (innerScale<=1) and vertical offset (yOffset fraction of canvas height, positive moves image DOWN)
+      makeLogoCanvasWithInnerScale(imgEl, aspect, targetHeight=1024, innerScale=0.75, yOffset=0.06){
+        innerScale = Math.min(1, Math.max(0.1, innerScale||0.75));
+        // fixed yOffset 0.06 (downwards)
+        yOffset = 0.06;
+        const iw=imgEl.naturalWidth||imgEl.width, ih=imgEl.naturalHeight||imgEl.height; if (!(iw>0&&ih>0)) return this.fitImageContainToAspectCanvas(imgEl, aspect, targetHeight);
+        const outH = targetHeight, outW = Math.round(outH*aspect); const canvas=document.createElement('canvas'); canvas.width=outW; canvas.height=outH; const ctx=canvas.getContext('2d');
+        ctx.fillStyle='#fff'; ctx.fillRect(0,0,outW,outH);
+        const imgAspect = iw/ih; const containScale = imgAspect>aspect ? (outW/iw) : (outH/ih);
+        const scale = containScale * innerScale;
+        const dw=Math.round(iw*scale), dh=Math.round(ih*scale);
+        const dx=Math.floor((outW-dw)/2);
+        let dy=Math.floor((outH-dh)/2 + yOffset*outH);
+        // Clamp drawing rect to stay inside white padding
+        if (dy < 0) dy = 0; else if (dy+dh > outH) dy = outH - dh;
+        ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
+        ctx.drawImage(imgEl, 0,0, iw,ih, dx,dy,dw,dh);
+        return canvas;
+      }
+      // Compute a simple basis and ordered boundary for the face
+      computeFaceBasis(faceId){
+        const g=this.mesh.geometry; const grp=g.groups[faceId-1]; const pos=g.attributes.position;
+        // collect unique vertices for this face
+        const uniq = new Map(); const verts=[];
+        const keyOf=(x,y,z)=>`${x.toFixed(5)},${y.toFixed(5)},${z.toFixed(5)}`;
+        for(let i=grp.start;i<grp.start+grp.count;i++){
+          const x=pos.array[i*3], y=pos.array[i*3+1], z=pos.array[i*3+2];
+          const k=keyOf(x,y,z); if (uniq.has(k)) continue; uniq.set(k,true); verts.push(new THREE.Vector3(x,y,z));
+        }
+        if (!verts.length) return null;
+        // centroid
+        const origin = new THREE.Vector3(); verts.forEach(v=>origin.add(v)); origin.multiplyScalar(1/verts.length);
+        // normal from first triangle
+        const a=verts[0], b=verts[1]||verts[0], c=verts[2]||verts[0];
+        const n = new THREE.Vector3().crossVectors(new THREE.Vector3().subVectors(b,a), new THREE.Vector3().subVectors(c,a)).normalize();
+        // initial axes in plane
+        let u = new THREE.Vector3().subVectors(a, origin); u.sub(n.clone().multiplyScalar(u.dot(n))); if (u.lengthSq()===0) u.set(1,0,0); else u.normalize();
+        let v = new THREE.Vector3().crossVectors(n, u).normalize();
+        // project to 2D and compute convex hull, then sort around centroid
+        const proj = verts.map(p=>{ const d=p.clone().sub(origin); return new THREE.Vector2(d.dot(u), d.dot(v)); });
+        const sorted = proj.slice().sort((A,B)=> A.x===B.x? A.y-B.y : A.x-B.x);
+        const cross=(o,a,b)=> (a.x-o.x)*(b.y-o.y) - (a.y-o.y)*(b.x-o.x);
+        const lower=[]; for(const p of sorted){ while(lower.length>=2 && cross(lower[lower.length-2], lower[lower.length-1], p) <= 0) lower.pop(); lower.push(p); }
+        const upper=[]; for(const p of sorted.slice().reverse()){ while(upper.length>=2 && cross(upper[upper.length-2], upper[upper.length-1], p) <= 0) upper.pop(); upper.push(p); }
+        const hull = lower.concat(upper.slice(1,-1));
+        const center = hull.reduce((acc,p)=> acc.add(p.clone()), new THREE.Vector2(0,0)).multiplyScalar(1/Math.max(1,hull.length));
+        const boundary = hull.slice().sort((A,B)=> Math.atan2(A.y-center.y, A.x-center.x) - Math.atan2(B.y-center.y, B.x-center.x));
+        // re-create ordered 3D points for roll computation
+        const ordered3 = boundary.map(p=> origin.clone().add(u.clone().multiplyScalar(p.x)).add(v.clone().multiplyScalar(p.y)));
+        return { origin, normal: n, ordered: ordered3 };
+      }
+      getFaceTargetQuaternion(faceId){
+        const basis = this.computeFaceBasis(faceId);
+        if (!basis) return this.mesh.quaternion.clone();
+        // Align face normal to +Z
+        const forward = new THREE.Vector3(0,0,1);
+        const qAlign = new THREE.Quaternion().setFromUnitVectors(basis.normal.clone().normalize(), forward);
+        // After aligning, find the lowest edge and roll to make it horizontal (baseline parallel to X axis)
+        const pts = basis.ordered.map(p=> p.clone().applyQuaternion(qAlign));
+        let bestI=0, bestAvgY=Infinity;
+        for(let i=0;i<pts.length;i++){
+          const a=pts[i], b=pts[(i+1)%pts.length];
+          const avgY=(a.y+b.y)/2; if (avgY<bestAvgY){ bestAvgY=avgY; bestI=i; }
+        }
+        const a=pts[bestI], b=pts[(bestI+1)%pts.length];
+        const edgeAngle = Math.atan2(b.y-a.y, b.x-a.x);
+        const qRoll = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1), -edgeAngle);
+        return qRoll.multiply(qAlign);
+      }
+      addEvents(){
+  window.addEventListener('resize', ()=>{ const r=this.container.getBoundingClientRect(); const w=Math.max(1,r.width), h=Math.max(300, r.height||0); this.camera.aspect=Math.max(0.1,w/Math.max(1,h)); this.camera.updateProjectionMatrix(); this.renderer.setSize(w,h); });
+        let down=false,mx=0,my=0; this.renderer.domElement.addEventListener('mousedown',e=>{down=true;mx=e.clientX;my=e.clientY;}); window.addEventListener('mouseup',()=>down=false); window.addEventListener('mousemove',e=>{ if(!down) return; const dx=e.clientX-mx; const dy=e.clientY-my; this.mesh.rotation.y+=dx*0.005; this.mesh.rotation.x+=dy*0.005; mx=e.clientX; my=e.clientY; });
+        // click-to-rotate: raycast face and rotate it to front
+        this.raycaster = new THREE.Raycaster();
+        this.mouse = new THREE.Vector2();
+        this.renderer.domElement.addEventListener('click', (e)=>{
+          const rect = this.renderer.domElement.getBoundingClientRect();
+          this.mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          this.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          this.raycaster.setFromCamera(this.mouse, this.camera);
+          const hits = this.raycaster.intersectObject(this.mesh, true);
+          if (!hits.length) return;
+          const hit = hits[0];
+          const triIndex = hit.faceIndex != null ? hit.faceIndex : 0;
+          const geom = this.mesh.geometry;
+          const idxStart = triIndex * 3;
+          let groupIdx = 0;
+          for (const g of geom.groups){ if (idxStart >= g.start && idxStart < g.start + g.count){ groupIdx = g.materialIndex; break; } }
+          const clickedFace = groupIdx + 1;
+          this.rotateTo(clickedFace);
+          // Broadcast for outer UI to sync card selection
+          try { window.dispatchEvent(new CustomEvent('bms:faceSelected', { detail: { face: clickedFace } })); } catch(_) {}
+        });
+  // Logo scaling controls (vertical offset fixed at 0.06 now):
+        //  - '+' enlarge (scale *1.05)  / '-' shrink (scale /1.05)
+        //  - '{' or Alt+[ increase margin directly (legacy)
+        //  - '}' or Alt+] decrease margin directly (legacy)
+        //  - Ctrl/⌘+L reset
+        //  - ',' inner scale smaller (more padding) / '.' inner scale larger (less padding) / Ctrl/⌘+I reset inner scale
+        //  - ArrowDown move logo down / ArrowUp move logo up (y-offset) / Ctrl/⌘+Y reset vertical offset
+        window.addEventListener('keydown', (e)=>{
+          const rollApplied = ()=> this.applyFaceUVTransform(1, (this.faceRollDeg[1]||0)+(this.globalRollOffsetDeg||0),1,1);
+          let changed=false;
+          if (e.key==='+' || e.key==='='){ // enlarge via scale
+            let sc=parseFloat(localStorage.getItem('logoScale')||'1'); if(!isFinite(sc)||sc<=0) sc=1; sc=Math.min(5, sc*1.05); localStorage.setItem('logoScale', sc.toFixed(4)); changed=true;
+            // Remove explicit margin override when scaling
+            localStorage.removeItem('logoMargin');
+          } else if (e.key==='-' || e.key==='_'){
+            let sc=parseFloat(localStorage.getItem('logoScale')||'1'); if(!isFinite(sc)||sc<=0) sc=1; sc=Math.max(0.2, sc/1.05); if (sc<1){ // below 1 switch back to margin mode
+              localStorage.removeItem('logoScale');
+              const newMargin=Math.max(0.05, 0.70*sc); localStorage.setItem('logoMargin', newMargin.toFixed(3));
+            } else {
+              localStorage.setItem('logoScale', sc.toFixed(4));
+            }
+            changed=true;
+          } else if (e.key==='{' || (e.key==='[' && e.altKey)){
+            let val=parseFloat(localStorage.getItem('logoMargin')||'0.70'); if(!isFinite(val)) val=0.70; val=Math.min(0.98, val+0.02); localStorage.setItem('logoMargin', val.toFixed(3)); localStorage.removeItem('logoScale'); changed=true;
+          } else if (e.key==='}' || (e.key===']' && e.altKey)){
+            let val=parseFloat(localStorage.getItem('logoMargin')||'0.70'); if(!isFinite(val)) val=0.70; val=Math.max(0.05, val-0.02); localStorage.setItem('logoMargin', val.toFixed(3)); localStorage.removeItem('logoScale'); changed=true;
+          } else if (e.key.toLowerCase()==='l' && (e.metaKey||e.ctrlKey)){
+            localStorage.removeItem('logoScale'); localStorage.setItem('logoMargin','0.70'); changed=true;
+          } else if (e.key===',' ){ // decrease innerScale (more white padding)
+            let is=parseFloat(localStorage.getItem('logoInnerScale')||'0.60'); if(!isFinite(is)) is=0.60; is=Math.max(0.10, is-0.03); localStorage.setItem('logoInnerScale', is.toFixed(3)); this.updateLogoTexture(); return; // return to avoid double UV pass
+          } else if (e.key==='.' ){ // increase innerScale (less padding)
+            let is=parseFloat(localStorage.getItem('logoInnerScale')||'0.60'); if(!isFinite(is)) is=0.60; is=Math.min(1.0, is+0.03); localStorage.setItem('logoInnerScale', is.toFixed(3)); this.updateLogoTexture(); return;
+          } else if (e.key.toLowerCase()==='i' && (e.metaKey||e.ctrlKey)) { // reset inner scale
+            localStorage.setItem('logoInnerScale','0.60'); this.updateLogoTexture(); return;
+          }
+          if (changed) rollApplied();
+        });
+        // URL param ?logoScale=VALUE
+        try{
+          const params=new URLSearchParams(window.location.search);
+          const l=params.get('logoScale');
+            if(l){ const f=parseFloat(l);
+              if (isFinite(f)){
+                if (f>1){ localStorage.setItem('logoScale', Math.min(5,f).toFixed(4)); localStorage.removeItem('logoMargin'); }
+                else if (f>0.05 && f<1){ localStorage.setItem('logoMargin', f.toFixed(3)); localStorage.removeItem('logoScale'); }
+                this.applyFaceUVTransform(1, (this.faceRollDeg[1]||0)+(this.globalRollOffsetDeg||0),1,1);
+              }
+            }
+        }catch(_){ }
+      }
+      rotateTo(faceId){
+        const from = this.mesh.quaternion.clone();
+        const to = this.getFaceTargetQuaternion(faceId);
+        this._anim = { start: performance.now(), dur: 700, from, to };
+        this._isAnimating = true;
+      }
+      async loadFaceImages(){
+        const loader = new THREE.TextureLoader(); if(loader.setCrossOrigin) loader.setCrossOrigin('anonymous');
+        const count = Math.min(11, Math.max(0, this.people.length));
+        // Face 1: logo with contain-fit and UV shrink like spike
+  await new Promise((resolve)=> loader.load('/static/image/logos_trans.png', tex=>{
+          tex.encoding = THREE.sRGBEncoding; const img = tex.image; const aspect = this.getFaceAABBAspectWithRoll(1) || 1;
+          const innerScale = (function(){ const v=parseFloat(localStorage.getItem('logoInnerScale')||'0.60'); return (isFinite(v)? Math.min(1, Math.max(0.1,v)) : 0.60); })();
+          const canvas = this.makeLogoCanvasWithInnerScale(img, aspect, 1024, innerScale);
+          const ctex = new THREE.CanvasTexture(canvas); if (THREE.sRGBEncoding) ctex.encoding = THREE.sRGBEncoding; ctex.flipY=false; ctex.generateMipmaps=false; ctex.minFilter=THREE.LinearFilter; ctex.magFilter=THREE.LinearFilter; ctex.wrapS=ctex.wrapT=THREE.ClampToEdgeWrapping;
+          const m=this.mesh.material[0]; m.map=ctex; m.transparent=true; m.needsUpdate=true;
+          const deg=(this.faceRollDeg[1]||0)+(this.globalRollOffsetDeg||0); this.applyFaceUVTransform(1, deg, 1, 1); resolve();
+        }, undefined, ()=> resolve()));
+        // Faces 2..12: people images with crop to face aspect and UV normalization
+        for(let i=1;i<12;i++){
+          const person = this.people[(i-1) % Math.max(1,count)];
+          const url = person && person.image ? person.image : '/static/image/logos_trans.png';
+          await new Promise((resolve)=> loader.load(url, tex=>{
+            tex.encoding = THREE.sRGBEncoding; const img = tex.image; const face=i+1; const aspect = this.getFaceAABBAspectWithRoll(face) || 1; const canvas = this.cropImageToAspectCanvas(img, aspect, 1024);
+            const ctex = new THREE.CanvasTexture(canvas); if (THREE.sRGBEncoding) ctex.encoding = THREE.sRGBEncoding; ctex.flipY=false; ctex.generateMipmaps=false; ctex.minFilter=THREE.LinearFilter; ctex.magFilter=THREE.LinearFilter; ctex.wrapS=ctex.wrapT=THREE.ClampToEdgeWrapping;
+            const m=this.mesh.material[i]; m.map=ctex; m.transparent=true; m.needsUpdate=true; const deg=(this.faceRollDeg[face]||0)+(this.globalRollOffsetDeg||0); this.applyFaceUVTransform(face, deg, 1, 1); resolve();
+          }, undefined, ()=>{
+            loader.load('/static/image/logos_trans.png', t2=>{ t2.encoding = THREE.sRGBEncoding; const img2=t2.image; const face=i+1; const aspect2=this.getFaceAABBAspectWithRoll(face)||1; const cnv=this.fitImageContainToAspectCanvas(img2, aspect2, 1024); const tex2=new THREE.CanvasTexture(cnv); if (THREE.sRGBEncoding) tex2.encoding=THREE.sRGBEncoding; tex2.flipY=false; tex2.generateMipmaps=false; tex2.minFilter=THREE.LinearFilter; tex2.magFilter=THREE.LinearFilter; tex2.wrapS=tex2.wrapT=THREE.ClampToEdgeWrapping; const m2=this.mesh.material[i]; m2.map=tex2; m2.transparent=true; m2.needsUpdate=true; const deg=(this.faceRollDeg[face]||0)+(this.globalRollOffsetDeg||0); this.applyFaceUVTransform(face, deg, 1, 1); resolve(); });
+          }));
+        }
+      }
+      animate(){
+        requestAnimationFrame(()=>this.animate());
+        if (this._isAnimating && this._anim){
+          const now = performance.now();
+          const t = Math.min(1, (now - this._anim.start) / this._anim.dur);
+          const eased = t<0.5 ? 2*t*t : -1 + (4 - 2*t)*t; // easeInOutQuad
+          const q = new THREE.Quaternion();
+          q.slerpQuaternions(this._anim.from, this._anim.to, eased);
+          this.mesh.quaternion.copy(q);
+          if (t>=1) this._isAnimating=false;
+        }
+        // Determine front-facing face and re-apply UV roll correction for that face
+        let bestFace = 1; let bestDot = -Infinity;
+        const forward = new THREE.Vector3(0,0,1);
+        for (let i=1;i<=12;i++){
+          const basis = this.computeFaceBasis(i); if (!basis) continue;
+          const n = basis.normal.clone().applyQuaternion(this.mesh.quaternion);
+          const d = n.dot(forward);
+          if (d > bestDot){ bestDot = d; bestFace = i; }
+        }
+        if (this._currentFrontFace !== bestFace){
+          this._currentFrontFace = bestFace;
+          const deg = (this.faceRollDeg[bestFace] || 0) + (this.globalRollOffsetDeg||0);
+          this.applyFaceUVTransform(bestFace, deg, 1, 1);
+          try { window.dispatchEvent(new CustomEvent('bms:faceSelected', { detail: { face: bestFace } })); } catch(_){ }
+        }
+        this.renderer.render(this.scene,this.camera);
+      }
+    updateLogoTexture(){
+        const mat = this.mesh && this.mesh.material && this.mesh.material[0]; if(!mat) return;
+        const loader = new THREE.TextureLoader();
+  loader.load('/static/image/logos_trans.png', tex=>{
+          tex.encoding = THREE.sRGBEncoding; const img = tex.image; const aspect = this.getFaceAABBAspectWithRoll(1) || 1;
+          const innerScale = (function(){ const v=parseFloat(localStorage.getItem('logoInnerScale')||'0.60'); return (isFinite(v)? Math.min(1, Math.max(0.1,v)) : 0.60); })();
+          const yOffset = 0.06; try { console.log('[logoYOffset]', yOffset.toFixed(3)); } catch(_){ }
+          const canvas = this.makeLogoCanvasWithInnerScale(img, aspect, 1024, innerScale, yOffset);
+          const ctex = new THREE.CanvasTexture(canvas); if (THREE.sRGBEncoding) ctex.encoding = THREE.sRGBEncoding; ctex.flipY=false; ctex.generateMipmaps=false; ctex.minFilter=THREE.LinearFilter; ctex.magFilter=THREE.LinearFilter; ctex.wrapS=ctex.wrapT=THREE.ClampToEdgeWrapping;
+          if (mat.map && mat.map.dispose) try{ mat.map.dispose(); }catch(_){ }
+          mat.map = ctex; mat.needsUpdate = true;
+          this.applyFaceUVTransform(1, (this.faceRollDeg[1]||0)+(this.globalRollOffsetDeg||0),1,1);
+        });
+      }
+  // Removed dynamic global roll tuner and persistence helpers.
+    }
+
+    let viewer = null;
+    window.addEventListener('DOMContentLoaded', ()=>{ viewer = new DekaViewer(); loadPeople(); });
+    // Expand canvas to fill viewer section
+    const resizeViewer = ()=>{
+      const cont = document.getElementById('container');
+      if(!cont) return; const parent = cont.parentElement; if(!parent) return;
+      let rect = parent.getBoundingClientRect();
+      let w = Math.max(1, Math.floor(rect.width || parent.clientWidth || 0));
+      let h = Math.max(1, Math.floor(rect.height || parent.clientHeight || 0));
+      if(viewer && viewer.renderer){ viewer.renderer.setSize(w, h); viewer.camera.aspect = Math.max(0.1, w/Math.max(1,h)); viewer.camera.updateProjectionMatrix(); }
+    };
+    window.addEventListener('resize', resizeViewer);
+  // ensure first layout pass applied and canvas sized correctly
+  setTimeout(resizeViewer, 50);
+  setTimeout(resizeViewer, 200);
+  window.addEventListener('DOMContentLoaded', resizeViewer);
+  </script>
+{% endblock %}

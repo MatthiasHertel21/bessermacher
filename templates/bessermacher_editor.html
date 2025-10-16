@@ -1,0 +1,199 @@
+{% extends 'base.html' %}
+{% block title %}Personenliste – Verwaltung{% endblock %}
+{% block head_extra %}
+<style>
+  .people-editor-grid { display:grid; grid-template-columns: minmax(420px,520px) 1fr; gap:40px; align-items:start; }
+  @media (max-width:1000px){ .people-editor-grid { grid-template-columns:1fr; } }
+  .pe-card { background:#fff; border:1px solid var(--color-border); border-radius:var(--radius); padding:18px 20px 22px; box-shadow:var(--shadow-sm); }
+  .pe-card h2 { margin:0 0 14px; font-size:1.05rem; }
+  .form-grid { display:grid; gap:14px; }
+  .form-grid label span.lbl { display:block; font-size:0.65rem; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; color:var(--color-muted); margin-bottom:4px; }
+  .form-grid input[type=text], .form-grid textarea { width:100%; padding:10px 12px; border:1px solid var(--color-border); border-radius:var(--radius-sm); font:inherit; background:#fff; }
+  .form-grid textarea { resize:vertical; min-height:110px; }
+  .links-box { background:#f8f9f8; border:1px solid var(--color-border); border-radius:var(--radius-sm); padding:10px 12px; display:flex; flex-direction:column; gap:10px; }
+  .link-row { display:grid; grid-template-columns: 160px 1fr auto; gap:8px; align-items:center; }
+  @media (max-width:600px){ .link-row { grid-template-columns:1fr; } .link-row button { width:100%; } }
+  .link-row input { padding:8px 10px; border:1px solid var(--color-border); border-radius:var(--radius-sm); font:inherit; }
+  .btn-small { font-size:0.7rem; padding:6px 10px; }
+  .list-items { margin-top:6px; border:1px solid var(--color-border); border-radius:var(--radius-sm); max-height:620px; overflow:auto; background:#fff; }
+  .person-item { padding:10px 12px; border-bottom:1px solid var(--color-border); display:flex; gap:12px; justify-content:space-between; align-items:center; }
+  .person-item:last-child { border-bottom:none; }
+  .person-item h3 { margin:0; font-size:0.9rem; }
+  .person-actions { display:flex; gap:6px; }
+  .meta-slim { font-size:0.6rem; color:var(--color-muted); }
+  .tag-count { background:var(--color-primary); color:#fff; font-size:0.6rem; padding:2px 6px; border-radius:10px; }
+  .upload-inline { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .status-msg { font-size:0.7rem; color:#555; }
+</style>
+{% endblock %}
+{% block content %}
+<h1 class="page-title" style="margin-bottom:24px;">Personenliste verwalten</h1>
+<div class="people-editor-grid">
+  <div class="pe-card">
+    <h2>Einträge <span id="countBadge" class="tag-count">0</span></h2>
+    <div class="list-items" id="list"></div>
+  </div>
+  <div class="pe-card">
+    <h2 id="formTitle">Neuer Eintrag</h2>
+    <form id="form" class="form-grid" autocomplete="off">
+      <label><span class="lbl">Name *</span><input name="name" required type="text" /></label>
+      <label><span class="lbl">Slogan</span><input name="slogan" type="text" /></label>
+      <label><span class="lbl">Ort</span><input name="city" type="text" /></label>
+      <label><span class="lbl">Kurzvita</span><textarea name="bio" placeholder="Kurzbeschreibung / Vita"></textarea></label>
+      <label><span class="lbl">Bild-Pfad</span><input name="image" placeholder="/static/people/datei.jpg" type="text" /></label>
+      <div class="upload-inline">
+        <input type="file" id="upload" accept="image/*" />
+        <button class="btn btn-small" type="button" id="uploadBtn">Upload</button>
+        <span id="uploadMsg" class="status-msg"></span>
+      </div>
+      <div>
+        <span class="lbl">Links</span>
+        <div class="links-box" id="linksBox">
+          <div style="font-size:0.65rem; color:var(--color-muted);">Links verwalten – rechts auf "Link hinzufügen" klicken.</div>
+          <div id="linkRows"></div>
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:4px;">
+        <button class="btn" type="submit" id="saveBtn">Speichern</button>
+        <button class="btn secondary" type="button" id="reset">Neu</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block body_end %}
+<script>
+  let currentId = null;
+
+  function addLinkRow(label='', url='', mode='normal'){
+    const wrap = document.getElementById('linkRows');
+    const row = document.createElement('div');
+    row.className='link-row';
+    const isAdder = mode === 'adder';
+    row.innerHTML = `
+      <input type="text" placeholder="Label" value="${label.replace(/"/g,'&quot;')}" class="link-label" />
+      <input type="text" placeholder="https://…" value="${url.replace(/"/g,'&quot;')}" class="link-url" />
+      <button type="button" class="btn btn-small ${isAdder ? 'link-add' : 'link-del'}">${isAdder ? 'Link hinzufügen' : '✕'}</button>
+    `;
+    const btn = row.querySelector('button');
+    if(isAdder){
+      btn.onclick = () => {
+        // turn this into a normal row then append another adder
+        btn.textContent='✕'; btn.classList.remove('link-add'); btn.classList.add('link-del');
+        btn.onclick = () => { row.remove(); ensureAdderRow(); };
+        ensureAdderRow();
+      };
+    } else {
+      btn.onclick = () => { row.remove(); ensureAdderRow(); };
+    }
+    wrap.appendChild(row);
+  }
+
+  function ensureAdderRow(){
+    if(!document.querySelector('#linkRows .link-add')) addLinkRow('', '', 'adder');
+  }
+
+  async function loadAll(){
+    const res = await fetch('/api/bessermacher');
+    const data = await res.json();
+    const list = document.getElementById('list');
+    list.innerHTML='';
+      (data.people || []).forEach(p => {
+        const el = document.createElement('div');
+        el.className='person-item';
+        el.innerHTML = `
+          <div style="min-width:0;flex:1;cursor:pointer;">
+            <h3>${p.name||'—'}</h3>
+            <div class="meta-slim">${p.city||''} ${ (p.links && p.links.length)? '• '+p.links.length+' Link'+(p.links.length>1?'s':''):''}</div>
+          </div>
+        `;
+        el.onclick = (e) => {
+          // Only trigger edit if not clicking delete
+          if(e.target.closest('.person-actions')) return;
+          fillForm(p);
+        };
+  const actions = document.createElement('div');
+        actions.className='person-actions';
+  const dBtn = document.createElement('button'); dBtn.type='button'; dBtn.className='btn btn-small'; dBtn.style.background='var(--color-primary-dark)'; dBtn.textContent='Löschen'; dBtn.onclick=ev=>{ev.stopPropagation();removePerson(p.id);};
+        actions.append(dBtn); el.appendChild(actions); list.appendChild(el);
+      });
+    document.getElementById('countBadge').textContent = (data.people||[]).length;
+  }
+
+  function clearLinkRows(){ document.getElementById('linkRows').innerHTML=''; }
+
+  function fillForm(p){
+    currentId = p.id;
+    document.getElementById('formTitle').textContent = 'Eintrag bearbeiten';
+    const f = document.getElementById('form');
+    f.name.value = p.name || '';
+    f.slogan.value = p.slogan || '';
+    f.city.value = p.city || '';
+    f.bio.value = p.bio || '';
+    f.image.value = p.image || '';
+  clearLinkRows();
+  (p.links||[]).forEach(l => addLinkRow(l.label||'', l.url||'', 'normal'));
+  ensureAdderRow();
+    window.scrollTo({ top:0, behavior:'smooth'});
+  }
+
+  document.getElementById('reset').onclick = () => {
+    currentId = null;
+    document.getElementById('form').reset();
+    document.getElementById('formTitle').textContent = 'Neuer Eintrag';
+  clearLinkRows();
+  ensureAdderRow();
+  };
+
+  document.getElementById('form').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = document.getElementById('form');
+    // collect links
+    const links = [];
+    document.querySelectorAll('#linkRows .link-row').forEach(r => {
+      const label = r.querySelector('.link-label').value.trim();
+      const url = r.querySelector('.link-url').value.trim();
+      if(url){
+        // Basic URL normalization
+        let finalUrl = url;
+        if(!/^https?:\/\//i.test(finalUrl)){ finalUrl = 'https://' + finalUrl; }
+        links.push({ label: label || finalUrl.replace(/^https?:\/\//,'').split('/')[0], url: finalUrl });
+      }
+    });
+    const payload = { id: currentId, name: f.name.value.trim(), slogan: f.slogan.value.trim(), city: f.city.value.trim(), bio: f.bio.value, image: f.image.value.trim(), links };
+    if(!payload.name){ alert('Name erforderlich'); return; }
+    const method = currentId? 'PUT' : 'POST';
+    const res = await fetch('/api/bessermacher', { method, headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(payload) });
+    if(!res.ok){ alert('Fehler beim Speichern'); return; }
+    // Reset
+  currentId = null; f.reset(); document.getElementById('formTitle').textContent='Neuer Eintrag'; clearLinkRows(); ensureAdderRow(); loadAll();
+  };
+
+  async function removePerson(id){
+    if(!confirm('Wirklich löschen?')) return;
+    const res = await fetch(`/api/bessermacher/${id}`, { method:'DELETE' });
+    if(res.ok) loadAll();
+  }
+
+  async function uploadFile(){
+    const inp = document.getElementById('upload');
+    const msg = document.getElementById('uploadMsg');
+    msg.textContent='';
+    if(!inp.files || !inp.files[0]){ msg.textContent='Keine Datei ausgewählt'; return; }
+    const fd = new FormData(); fd.append('file', inp.files[0]);
+    let res = await fetch('/api/bessermacher/upload', { method:'POST', body: fd });
+    let data = null; try { data = await res.json(); } catch { }
+    if(!res.ok || !data || !data.ok){
+      const file = inp.files[0];
+      res = await fetch('/api/bessermacher/upload?filename=' + encodeURIComponent(file.name), { method:'POST', headers:{ 'Content-Type': file.type || 'application/octet-stream', 'X-Filename': file.name }, body: file });
+      try { data = await res.json(); } catch { }
+      if(!res.ok || !data || !data.ok){ msg.textContent = (data && (data.error||data.detail)) || 'Upload fehlgeschlagen'; return; }
+    }
+    document.querySelector('#form [name=image]').value = data.path;
+    msg.textContent = 'Upload OK';
+  }
+  document.getElementById('uploadBtn').onclick = uploadFile;
+
+  window.addEventListener('DOMContentLoaded', () => { ensureAdderRow(); loadAll(); });
+</script>
+{% endblock %}

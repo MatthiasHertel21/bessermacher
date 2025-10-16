@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Login – Aus eigener Kraft{% endblock %}
+{% block content %}
+<h1 class="page-title">Admin Login</h1>
+<form method="post" style="max-width:380px;display:flex;flex-direction:column;gap:12px;">
+  <input name="username" placeholder="Username" style="padding:10px 12px;border:1px solid #ccc;border-radius:6px;" required />
+  <input type="password" name="password" placeholder="Passwort" style="padding:10px 12px;border:1px solid #ccc;border-radius:6px;" required />
+  {% if error %}<div style="color:var(--color-primary);font-size:0.85rem;">{{ error }}</div>{% endif %}
+  <button type="submit" style="padding:10px 14px;border:none;border-radius:6px;background:var(--color-primary);color:#fff;font-weight:600;cursor:pointer;">Login</button>
+</form>
+{% endblock %}

@@ -1,0 +1,178 @@
+{
+  "users": [
+    {
+      "id": 2,
+      "username": "mhe",
+      "pw_hash": "pbkdf2_sha256$150000$8cc376eee1f979b5fa1627ba5855a800$f736aa38d46fc4960c411295cebef67206db5902f9f23fb4230cce4891bc1ea7",
+      "permissions": [
+        "anforderungen",
+        "users",
+        "personenliste",
+        "documents",
+        "kontakte",
+        "redaktion"
+      ],
+      "created_at": "2025-09-05T10:25:00.000000",
+      "updated_at": "2025-10-12T13:43:30.362559",
+      "last_login_at": "2025-10-13T14:50:23.770109"
+    },
+    {
+      "id": 3,
+      "username": "mbe",
+      "pw_hash": "pbkdf2_sha256$150000$5ee95dbf9e7ec829c6ab27d7980b75c9$2a50c0f49362094ef21c666323b250df10ee0f405a9c292c11d868a4b341322e",
+      "permissions": [
+        "anforderungen",
+        "users",
+        "personenliste",
+        "documents"
+      ],
+      "created_at": "2025-09-05T12:00:50.387355",
+      "updated_at": "2025-10-09T12:30:04.622392"
+    },
+    {
+      "id": 4,
+      "username": "fcz",
+      "pw_hash": "pbkdf2_sha256$150000$ea61977d51b32fd73f4595d0dfdd1db1$d488c1be5fe971f26fab080281914a44dc80f969e39c8458addf0e23ae20ca2a",
+      "permissions": [
+        "anforderungen",
+        "documents"
+      ],
+      "created_at": "2025-09-05T12:01:06.088365",
+      "updated_at": "2025-10-09T09:18:23.032480",
+      "last_login_at": "2025-10-10T10:30:21.646728"
+    },
+    {
+      "id": 5,
+      "username": "mhu",
+      "pw_hash": "pbkdf2_sha256$150000$0eb9803115b50cd5fc0455484f333f59$a904393cc846659fdefc7b68a851a8ebaad3cbb32c156e8bae479d0c298e7a11",
+      "permissions": [
+        "anforderungen",
+        "users",
+        "personenliste"
+      ],
+      "created_at": "2025-09-05T12:01:32.442059",
+      "updated_at": "2025-09-05T12:19:47.285662"
+    },
+    {
+      "id": 6,
+      "username": "mvo",
+      "pw_hash": "pbkdf2_sha256$150000$b6a14faca0748c412a5f852bca494c29$b0f27ce2f13bc2ace9882d45200d74772eae0cc04ba4543148c58756fd73636b",
+      "permissions": [
+        "anforderungen",
+        "documents"
+      ],
+      "created_at": "2025-09-05T12:05:27.246389",
+      "updated_at": "2025-10-09T09:21:12.691709",
+      "last_login_at": "2025-10-10T18:49:36.163004"
+    },
+    {
+      "id": 7,
+      "username": "ahe",
+      "pw_hash": "pbkdf2_sha256$150000$3b470dd5566e0d4b0811940bec277015$cd73c27882b8842f48b042ed1cbf4d34b45f8eb92001ca688e2c4ea7a2a423cb",
+      "permissions": [
+        "anforderungen",
+        "personenliste",
+        "documents"
+      ],
+      "created_at": "2025-09-05T12:54:08.270169",
+      "updated_at": "2025-10-09T09:23:15.771480"
+    },
+    {
+      "id": 8,
+      "username": "bwa",
+      "pw_hash": "pbkdf2_sha256$150000$6e9e61929dce13b0f29343519126d191$d67e7a0b8f072058765e62d0364102116d57de2af6f48159f032dbbc2e0bb81b",
+      "permissions": [
+        "anforderungen",
+        "users",
+        "personenliste",
+        "documents",
+        "kontakte",
+        "redaktion"
+      ],
+      "created_at": "2025-10-08T21:30:02.368064",
+      "updated_at": "2025-10-10T09:40:13.623583",
+      "last_login_at": "2025-10-13T11:10:42.443057"
+    },
+    {
+      "id": 9,
+      "username": "tsc",
+      "pw_hash": "pbkdf2_sha256$150000$c0c648894588233238e3c16c0b1db5b4$c253754a7ccdc054e9b17ae1e93ffc7d99d16abcfcdd2f1295a4facb4f91e070",
+      "permissions": [
+        "anforderungen",
+        "users",
+        "personenliste",
+        "documents",
+        "redaktion"
+      ],
+      "created_at": "2025-10-09T08:13:09.582595",
+      "updated_at": "2025-10-09T08:13:09.582595",
+      "last_login_at": "2025-10-14T07:43:20.181575"
+    },
+    {
+      "id": 11,
+      "username": "gsc",
+      "pw_hash": "pbkdf2_sha256$150000$bd1d70dd307ab7cb8d3596a3b24eed82$c2c2dff6341311cfee337a8c8c70f7a99f1330ad56811c70dd31c3b5791dca6d",
+      "permissions": [
+        "anforderungen",
+        "documents"
+      ],
+      "created_at": "2025-10-09T09:30:50.252298",
+      "updated_at": "2025-10-09T09:30:50.252298"
+    },
+    {
+      "id": 12,
+      "username": "est",
+      "pw_hash": "pbkdf2_sha256$150000$45f73cf2905ad5cb8d476a2c0b09e5d2$9eba49bea687f0b874ece976519bf79868f7f6dd58aba60de763c4c0a76411f6",
+      "permissions": [
+        "anforderungen",
+        "documents"
+      ],
+      "created_at": "2025-10-09T09:39:38.092395",
+      "updated_at": "2025-10-09T09:39:38.092395"
+    },
+    {
+      "id": 13,
+      "username": "meu",
+      "pw_hash": "pbkdf2_sha256$150000$c1745c0a663a854231bbf0b0159c929c$963009a99185ebbd9b828d5af2bf916ef2e11866d0d96d24072673f28746540d",
+      "permissions": [
+        "anforderungen"
+      ],
+      "created_at": "2025-10-09T09:54:47.064269",
+      "updated_at": "2025-10-09T09:54:47.064269"
+    },
+    {
+      "id": 14,
+      "username": "mku",
+      "pw_hash": "pbkdf2_sha256$150000$06ade88fa63539d2d6905155731ba32c$e7fd0874bdde72e701a0b74acb84162a027d3634fcb96bcd1e8b8027e9195569",
+      "permissions": [
+        "anforderungen",
+        "documents"
+      ],
+      "created_at": "2025-10-09T10:01:46.442252",
+      "updated_at": "2025-10-09T10:01:46.442252"
+    },
+    {
+      "id": 15,
+      "username": "sgr",
+      "pw_hash": "pbkdf2_sha256$150000$90f24e61a50d99128e1e513df68a4896$4e5d899390461ab2364920fbeacb241305a0068713ad3ede2cff0be2d2d8feb9",
+      "permissions": [
+        "anforderungen",
+        "documents"
+      ],
+      "created_at": "2025-10-09T11:49:50.745009",
+      "updated_at": "2025-10-09T11:49:50.745009"
+    },
+    {
+      "id": 16,
+      "username": "knl",
+      "pw_hash": "pbkdf2_sha256$150000$2bb1c959ac0e37959bde3eef8e98c34f$a8f15eb9fc1dbd2e83ef1f5d1814913b3db3b9f13506f20bf18f4eefda365c16",
+      "permissions": [
+        "anforderungen",
+        "documents"
+      ],
+      "created_at": "2025-10-09T12:01:22.529748",
+      "updated_at": "2025-10-09T12:01:22.529748",
+      "last_login_at": "2025-10-09T12:05:22.991979"
+    }
+  ]
+}

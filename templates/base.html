@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>{% block title %}Aus eigener Kraft{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/site.css?v=1" />
+  {% if theme %}
+  <script id="app-theme" type="application/json">{{ theme|tojson }}</script>
+  <script>
+    (function(){
+      try{
+        var el = document.getElementById('app-theme');
+        if(!el) return; var t = JSON.parse(el.textContent||'{}');
+        var r = document.documentElement;
+        if(t.primary) r.style.setProperty('--color-primary', t.primary);
+        if(t.primary_dark) r.style.setProperty('--color-primary-dark', t.primary_dark);
+        if(t.accent) r.style.setProperty('--color-accent', t.accent);
+          // derive a soft primary background if primary is set
+          function hexToRgb(h){
+            if(!h || typeof h !== 'string') return null;
+            var s=h.trim(); if(!/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(s)) return null;
+            if(s.length===4){ s = '#' + s[1]+s[1]+s[2]+s[2]+s[3]+s[3]; }
+            var n=parseInt(s.slice(1),16); return {r:(n>>16)&255,g:(n>>8)&255,b:n&255};
+          }
+          function toHex(n){ var s=n.toString(16); return s.length===1?'0'+s:s; }
+          function mixWithWhite(rgb, ratio){ // ratio=portion of primary
+            var r=Math.round(rgb.r*ratio + 255*(1-ratio));
+            var g=Math.round(rgb.g*ratio + 255*(1-ratio));
+            var b=Math.round(rgb.b*ratio + 255*(1-ratio));
+            return '#' + toHex(r)+toHex(g)+toHex(b);
+          }
+          if(t.primary){
+            var rgb = hexToRgb(t.primary);
+            if(rgb){ r.style.setProperty('--color-primary-soft', mixWithWhite(rgb, 0.15)); }
+          }
+      }catch(e){}
+    })();
+  </script>
+  {% endif %}
+  {% block head_extra %}{% endblock %}
+</head>
+<body style="min-height:100vh;display:flex;flex-direction:column;">
+  <header class="site-header">
+    <div class="wrap flex between center-v">
+        <div class="brand"><a href="/" class="logo-link" style="display:flex;align-items:center;gap:8px;">
+          <img src="/static/image/logos_trans.png" alt="aus eigener Kraft" class="site-logo" />
+        </a></div>
+      <button class="menu-toggle" aria-label="Menü" title="Menü" onclick="document.querySelector('.main-nav').classList.toggle('open')">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 6h18v2H3V6zm0 5h18v2H3v-2zm0 5h18v2H3v-2z"/></svg>
+      </button>
+      <nav class="main-nav">
+  <a href="/home" {% if request.path=='/home' %}class="active"{% endif %}>Home</a>
+  <a href="/personen" {% if request.path.startswith('/personen') and '/personen/3d' not in request.path and 'dodekaeder' not in request.path %}class="active"{% endif %}>Personen</a>
+  <a href="/artikel" {% if request.path.startswith('/artikel') %}class="active"{% endif %}>Artikel</a>
+  <a href="/kontakt" {% if request.path.startswith('/kontakt') %}class="active"{% endif %}>Kontakt</a>
+        <a href="/impressum" {% if request.path.startswith('/impressum') %}class="active"{% endif %}>Impressum</a>
+        <a href="/datenschutz" {% if request.path.startswith('/datenschutz') %}class="active"{% endif %}>Datenschutz</a>
+      </nav>
+    </div>
+  </header>
+  <main class="site-main wrap" style="flex:1 0 auto;">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer" style="margin-top:auto;">
+    <div class="wrap">
+      <div class="ft-grid">
+        <div>
+          <strong>Aus eigener Kraft</strong><br/>
+          <small>Es geht besser. Auch in Sachsen.</small>
+            <div class="ft-media-icons" style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+              {% macro sm_icon(path) %}<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="{{ path }}"/></svg>{% endmacro %}
+              {% set defs = {
+                'twitter': ['Twitter','M22.46 6c-.77.35-1.6.58-2.46.69.89-.53 1.57-1.37 1.89-2.37-.84.5-1.77.86-2.76 1.05A4.15 4.15 0 0 0 12.5 8.1c0 .33.04.66.1.97-3.45-.18-6.5-1.83-8.55-4.34-.36.63-.57 1.37-.57 2.15 0 1.48.78 2.78 1.96 3.54-.71-.02-1.38-.22-1.97-.54v.06c0 2.07 1.52 3.8 3.54 4.19-.37.1-.77.15-1.18.15-.29 0-.57-.03-.84-.08.57 1.77 2.23 3.06 4.19 3.09A8.34 8.34 0 0 1 2 19.54 11.76 11.76 0 0 0 8.29 21c7.55 0 11.68-6.37 11.68-11.89 0-.18 0-.36-.01-.53.8-.6 1.49-1.34 2.05-2.19z'],
+                'telegram': ['Telegram','M9.04 16.91 8.9 20.7c.33 0 .47-.14.64-.31l1.54-1.49 3.19 2.34c.59.33 1.01.16 1.17-.55l2.12-9.97c.22-1-.36-1.39-.93-1.15l-12.4 4.78c-.95.37-.93.9-.16 1.14l3.17.99 7.37-4.65c.35-.22.67-.1.41.13'],
+                'facebook': ['Facebook','M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0 0 22 12'],
+                'instagram': ['Instagram','M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zm10 2H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3zm-5 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2.2A2.8 2.8 0 1 0 12 16.8 A2.8 2.8 0 0 0 12 9.2zm4.9-2.3a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2z'],
+                'tiktok': ['TikTok','M16.5 3.5c.9 1.3 2.2 2.3 3.7 2.7v3.1c-1.6-.04-3.2-.54-4.6-1.41v6.79c0 3.57-2.9 6.45-6.47 6.45A6.48 6.48 0 0 1 2.7 14.7a6.48 6.48 0 0 1 9.83-5.46v3.62a3.37 3.37 0 1 0 2 3.07V2.5h2z'],
+                'youtube': ['YouTube','M10 15l5.19-3L10 9v6zm12-3c0-2.5-.2-4-1.13-4.94C20.94 6.1 19.4 6 16.9 6H7.1C4.6 6 3.06 6.1 2.13 7.06 1.2 8 1 9.5 1 12s.2 4 1.13 4.94C3.06 17.9 4.6 18 7.1 18h9.8c2.5 0 4.04-.1 4.97-1.06C21.8 16 22 14.5 22 12z'],
+                'email': ['E-Mail','M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-1.4 4.25L12 13 5.4 8.25 4 9.5l8 6 8-6-1.4-1.25z']
+              } %}
+              {% for key, pair in defs.items() %}
+                {% set label = pair[0] %}
+                {% set path = pair[1] %}
+                {% set url = (social_links.get(key) or '').strip() %}
+                {% if url %}
+                  {% set safe = url.startswith('mailto:') or url.startswith('/') or url.startswith('http://') or url.startswith('https://') %}
+                  {% if not safe and key == 'email' and ('@' in url) %}
+                    {% set href = 'mailto:' + url %}
+                  {% else %}
+                    {% set href = url if safe else 'https://' + url.lstrip('/') %}
+                  {% endif %}
+                  <a href="{{ href }}" target="_blank" rel="noopener" title="{{ label }}" aria-label="{{ label }}" style="color:inherit;display:inline-flex;">{{ sm_icon(path) }}</a>
+                {% endif %}
+              {% endfor %}
+            </div>
+          {% if can_redaktion %}<button type="button" id="edit-social-btn" class="btn" style="margin-top:6px;padding:4px 8px;border:none;border-radius:6px;background:#666;color:#fff;font-weight:600;cursor:pointer;font-size:0.7rem;">Links</button>{% endif %}
+        </div>
+        <div class="ft-links">
+          <a href="/home">Home</a>
+          <a href="/personen">Personen</a>
+          <a href="/artikel">Artikel</a>
+          <a href="/kontakt">Kontakt</a>
+        </div>
+        <div class="ft-meta">
+              <a href="/impressum">Impressum</a>
+              <a href="/datenschutz">Datenschutz</a>
+        {% if not current_user %}<a href="/login">Anmelden</a>{% endif %}
+            </div>
+        {% if can_anforderungen or can_users or can_documents or can_redaktion %}
+        <div class="ft-admin">
+          <strong style="display:block;margin-bottom:6px;font-size:0.85rem;text-transform:uppercase;letter-spacing:0.05em;color:#555;">Verwaltung</strong>
+          {% if can_anforderungen %}<a href="/anforderungen">Anforderungen</a>{% endif %}
+          {% if can_users %}<a href="/users">Benutzer</a>{% endif %}
+          {% if can_personenliste %}<a href="/bessermacher-editor">Personenliste</a>{% endif %}
+          {% if can_documents %}<a href="/dokumente">Dokumente</a>{% endif %}
+        {% if can_kontakte %}<a href="/kontakte">Kontakte</a>{% endif %}
+          
+          {% if current_user %}<a href="/logout" style="color:var(--color-primary);display:block;margin-top:10px;">Abmelden ({{ current_user.username }})</a>{% endif %}
+        </div>
+        {% endif %}
+      </div>
+  <div class="ft-copy">&copy; {{ 2025 }} Aus eigener Kraft</div>
+    </div>
+  </footer>
+  {% block body_end %}{% endblock %}
+  {% if can_redaktion %}
+  <div id="redaktion-bar" style="position:fixed;left:0;right:0;bottom:0;font-family:Inter,Arial,sans-serif;background:rgba(30,141,44,0.92);color:#fff;padding:6px 10px;display:flex;align-items:center;gap:10px;font-size:0.75rem;z-index:9999;">
+    <strong style="font-size:0.7rem;letter-spacing:0.05em;">REDAKTION</strong>
+    <button type="button" id="rb-edit" style="all:unset;cursor:pointer;background:#fff;color:#1e8d2c;padding:4px 10px;border-radius:14px;font-weight:600;">Bearbeiten</button>
+  <button type="button" id="rb-save" style="all:unset;cursor:pointer;background:var(--color-accent);color:#222;padding:4px 10px;border-radius:14px;font-weight:600;display:none;">Speichern</button>
+    <button type="button" id="rb-cancel" style="all:unset;cursor:pointer;background:#444;color:#fff;padding:4px 10px;border-radius:14px;font-weight:500;display:none;">Abbrechen</button>
+  {% if current_user and current_user.username == 'mhe' %}
+  <button type="button" id="rb-theme" style="all:unset;cursor:pointer;background:#555;color:#fff;padding:4px 10px;border-radius:14px;font-weight:500;">Farben</button>
+  {% endif %}
+    <span id="rb-status" style="margin-left:auto;opacity:0.9;"></span>
+  </div>
+  <script>
+  (function(){
+    const bar = document.getElementById('redaktion-bar');
+    if(!bar) return;
+    const btnEdit = document.getElementById('rb-edit');
+    const btnSave = document.getElementById('rb-save');
+    const btnCancel = document.getElementById('rb-cancel');
+    const status = document.getElementById('rb-status');
+    let editing = false;
+    let original = {};
+    function blocks(){
+      return Array.from(document.querySelectorAll('[data-block-key]'));
+    }
+    function setStatus(msg, good){
+      status.textContent = msg || '';
+      status.style.color = good ? '#fff' : '#FFD7D7';
+    }
+    function enterEdit(){
+      editing = true; original = {};
+      blocks().forEach(el => { original[el.dataset.blockKey] = el.innerHTML; el.contentEditable = 'true'; el.classList.add('rb-editing'); });
+      btnEdit.style.display='none'; btnSave.style.display='inline-block'; btnCancel.style.display='inline-block';
+      setStatus('Bearbeitungsmodus');
+    }
+    function exitEdit(cancel){
+      blocks().forEach(el => { el.contentEditable='false'; el.classList.remove('rb-editing'); if(cancel){ const k=el.dataset.blockKey; if(original[k]!=null) el.innerHTML = original[k]; }});
+      editing=false; btnEdit.style.display='inline-block'; btnSave.style.display='none'; btnCancel.style.display='none';
+      setStatus(cancel?'Abgebrochen':'');
+    }
+    async function saveAll(){
+      setStatus('Speichere...');
+      for(const el of blocks()){
+        const key = el.dataset.blockKey;
+        const html = el.innerHTML.trim();
+        try {
+          const res = await fetch('/api/content/'+encodeURIComponent(key), {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({html})});
+          if(!res.ok){ throw new Error(res.status); }
+          const js = await res.json();
+          // meta info (updated_at/updated_by) intentionally not shown in UI
+          el.dataset.updatedAt = js.updated_at || '';
+          el.dataset.updatedBy = js.updated_by || '';
+        } catch(e){
+          el.style.outline='2px solid var(--color-primary)';
+          setStatus('Fehler beim Speichern '+key, false);
+          return; // stop on first error
+        }
+      }
+      setStatus('Gespeichert', true); exitEdit(false);
+    }
+  // metaLabel removed: we no longer render last editor info in the UI
+  btnEdit.addEventListener('click', enterEdit);
+    btnCancel.addEventListener('click', () => exitEdit(true));
+    btnSave.addEventListener('click', saveAll);
+    // Styling via JS to avoid extra CSS file change
+    const style = document.createElement('style');
+    style.textContent = '.rb-editing{outline:2px dashed #1e8d2c;outline-offset:2px;min-height:14px;} .rb-meta{display:block;margin-top:4px;font-size:0.55rem;color:#666;letter-spacing:0.03em;}';
+    document.head.appendChild(style);
+    // After saving social links, reload to update server-rendered icons for all users
+    // Social Links Modal
+    const btnSocial = document.getElementById('edit-social-btn');
+    if(btnSocial){
+      const dlg = document.createElement('dialog');
+      dlg.style.border='none'; dlg.style.borderRadius='10px'; dlg.style.padding='0'; dlg.style.maxWidth='520px'; dlg.style.width='92vw';
+      dlg.innerHTML = `<form method="dialog" style="position:absolute;right:10px;top:8px;"><button value="close" style="padding:6px 10px;border:none;border-radius:6px;background:#666;color:#fff;">×</button></form>
+      <div style="padding:14px 16px 16px;min-width:320px;max-width:720px;">
+        <div style="font-weight:700;margin-bottom:8px;">Social Media Links</div>
+        <div id="soc-msg" style="font-size:0.8rem;color:#666;margin-bottom:6px;"></div>
+        <form id="soc-form" style="display:grid;grid-template-columns:1fr;gap:10px;">
+          <style>
+            @media (min-width: 640px){ #soc-form { grid-template-columns: 1fr 1fr; } }
+            #soc-form label{ display:block; font-size:0.75rem; color:#666; font-weight:600; margin-bottom:4px; }
+            #soc-form input{ width:100%; padding:8px 10px; border:1px solid #ccc; border-radius:6px; font:inherit; }
+            #soc-form .full{ grid-column: 1 / -1; }
+            #soc-help{ font-size:0.75rem; color:#666; }
+          </style>
+          <div>
+            <label>Twitter</label>
+            <input name="twitter" placeholder="https://x.com/ausEigenerKraft" />
+          </div>
+          <div>
+            <label>Telegram</label>
+            <input name="telegram" placeholder="https://t.me/ausEigenerKraft" />
+          </div>
+          <div>
+            <label>Facebook</label>
+            <input name="facebook" placeholder="https://facebook.com/ausEigenerKraft" />
+          </div>
+          <div>
+            <label>Instagram</label>
+            <input name="instagram" placeholder="https://instagram.com/ausEigenerKraft" />
+          </div>
+          <div>
+            <label>TikTok</label>
+            <input name="tiktok" placeholder="https://tiktok.com/@ausEigenerKraft" />
+          </div>
+          <div>
+            <label>YouTube</label>
+            <input name="youtube" placeholder="https://youtube.com/@ausEigenerKraft" />
+          </div>
+          <div class="full">
+            <label>E-Mail</label>
+            <input name="email" placeholder="info@example.org oder mailto:info@example.org" />
+            <div id="soc-help">Hinweis: „info@example.org“ wird automatisch als mailto-Link interpretiert.</div>
+          </div>
+          <div class="full" style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px;">
+            <button type="submit" style="padding:8px 12px;border:none;border-radius:6px;background:#1e8d2c;color:#fff;font-weight:600;">Speichern</button>
+            <button type="button" onclick="this.closest('dialog').close()" style="padding:8px 12px;border:none;border-radius:6px;background:#999;color:#fff;">Schließen</button>
+          </div>
+        </form>
+      </div>`;
+      document.body.appendChild(dlg);
+      async function loadSoc(){
+        try{
+          const res = await fetch('/api/social_links');
+          if(res.ok){
+            const js = await res.json();
+            const f = dlg.querySelector('#soc-form');
+            for(const k of ['twitter','telegram','facebook','instagram','tiktok','youtube','email']){
+              if(f[k]) f[k].value = (js.links && js.links[k]) || '';
+            }
+          }
+        } catch(e){}
+      }
+      btnSocial.addEventListener('click', async ()=>{ await loadSoc(); dlg.showModal(); });
+      dlg.querySelector('#soc-form').addEventListener('submit', async (e)=>{
+        e.preventDefault();
+        const f = e.target;
+        const payload = {
+          twitter:f.twitter.value,
+          telegram:f.telegram.value,
+          facebook:f.facebook.value,
+          instagram:f.instagram.value,
+          tiktok:f.tiktok.value,
+          youtube:f.youtube.value,
+          email:f.email.value
+        };
+        const res = await fetch('/api/social_links', {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
+        const msg = dlg.querySelector('#soc-msg');
+        if(res.ok){
+          msg.textContent='Gespeichert';
+          msg.style.color='#1e8d2c';
+          setTimeout(()=>{ location.reload(); }, 400);
+        } else {
+          let txt=''; try{ txt = await res.text(); }catch(e){}
+          msg.textContent=`Fehler beim Speichern (HTTP ${res.status}) ${txt? '– '+txt : ''}`;
+          msg.style.color='var(--color-primary)';
+        }
+      });
+    }
+
+    // Theme Modal
+    const btnTheme = document.getElementById('rb-theme');
+    if(btnTheme){
+      const tdlg = document.createElement('dialog');
+      tdlg.style.border='none'; tdlg.style.borderRadius='10px'; tdlg.style.padding='0'; tdlg.style.maxWidth='520px'; tdlg.style.width='92vw';
+      tdlg.innerHTML = `<form method="dialog" style="position:absolute;right:10px;top:8px;"><button value="close" style="padding:6px 10px;border:none;border-radius:6px;background:#666;color:#fff;">×</button></form>
+      <div style="padding:14px 16px 16px;min-width:320px;">
+        <div style="font-weight:700;margin-bottom:8px;">Farben</div>
+        <div id="theme-msg" style="font-size:0.8rem;color:#666;margin-bottom:6px;"></div>
+        <form id="theme-form" style="display:flex;flex-direction:column;gap:8px;">
+          <label>Primärfarbe <input name="primary" type="text" placeholder="#C0202A" /></label>
+          <label>Primär (dunkel) <input name="primary_dark" type="text" placeholder="#8E1820" /></label>
+          <label>Kontrastfarbe <input name="accent" type="text" placeholder="#FFED00" /></label>
+          <div style="display:flex;gap:8px;justify-content:flex-end;">
+            <button type="submit" style="padding:6px 10px;border:none;border-radius:6px;background:#1e8d2c;color:#fff;font-weight:600;">Speichern</button>
+            <button type="button" onclick="this.closest('dialog').close()" style="padding:6px 10px;border:none;border-radius:6px;background:#999;color:#fff;">Schließen</button>
+          </div>
+        </form>
+      </div>`;
+      document.body.appendChild(tdlg);
+      async function loadTheme(){
+        try{ const res = await fetch('/api/theme'); if(res.ok){ const js=await res.json(); const f=tdlg.querySelector('#theme-form'); const t=(js.theme||{}); ['primary','primary_dark','accent'].forEach(k=>{ if(f[k]) f[k].value=t[k]||''; }); } }catch(e){}
+      }
+      btnTheme.addEventListener('click', async ()=>{ await loadTheme(); tdlg.showModal(); });
+      tdlg.querySelector('#theme-form').addEventListener('submit', async (e)=>{
+        e.preventDefault(); const f=e.target; const payload={ primary:f.primary.value, primary_dark:f.primary_dark.value, accent:f.accent.value };
+        const res = await fetch('/api/theme', {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
+        const msg = tdlg.querySelector('#theme-msg');
+        if(res.ok){ msg.textContent='Gespeichert'; msg.style.color='#1e8d2c'; setTimeout(()=>{ location.reload(); }, 400); }
+        else { let txt=''; try{ txt=await res.text(); }catch(e){} msg.textContent=`Fehler beim Speichern (HTTP ${res.status}) ${txt? '– '+txt : ''}`; msg.style.color='var(--color-primary)'; }
+      });
+    }
+  })();
+  </script>
+  {% endif %}
+</body>
+</html>

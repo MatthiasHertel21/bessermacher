@@ -1,0 +1,23 @@
+{
+  "contacts": [
+    {
+      "id": 1,
+      "name": "Matthias Hertel",
+      "email": "matthias.hertel@gmail.com",
+      "message": "Testeintrag im Kontaktbereich",
+      "status": "done",
+      "created_at": "2025-10-09T13:21:02.959629",
+      "updated_at": "2025-10-09T13:21:30.871066",
+      "done_at": "2025-10-09T13:21:30.871059",
+      "done_by": "mhe",
+      "comments": [
+        {
+          "id": 1,
+          "text": "Bearbeitet. Bitte stehen lassen zu testzwecken",
+          "author": "mhe",
+          "created_at": "2025-10-09T13:21:25.361462"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "people": [
+    {
+      "id": 9,
+      "name": "Matthias Berger",
+      "slogan": "Im Parlament brauchen wir die klügsten Köpfe!",
+      "city": "Grimma",
+      "bio": "Matthias Berger, 1968 in Grimma geboren, ist Jurist und seit 2001 parteiloser Oberbürgermeister von Grimma. Bundesweit bekannt wurde er durch sein Krisenmanagement bei der Flut 2002. \n2023 Spitzenkandidat der Freien Wähler Sachsen, seit 2024 Landtagsabgeordneter. Verheiratet, zwei Kinder, lebt in Grimma.",
+      "image": "/static/people/matthias-berger.jpg",
+      "links": []
+    },
+    {
+      "id": 10,
+      "name": "Antje Hermenau",
+      "slogan": "Mehr Mittelstand wagen ...",
+      "city": "Dresden",
+      "bio": "Antje Hermenau (geb. 1964 in Leipzig) ist eine deutsche Politikerin und Publizistin. Sie war von 1990–1994 und 2004–2014 im Sächsischen Landtag, 1994–2004 im Bundestag für Bündnis 90/Die Grünen. 2015 trat sie aus der Partei aus, arbeitet seither als Beraterin und Autorin. Seit 2024 ist sie wissenschaftliche Mitarbeiterin im sächsischen Landtag.",
+      "image": "/static/people/HAF-17-12-2018-4-jpg.jpg",
+      "links": []
+    },
+    {
+      "id": 14,
+      "name": "Matthias Hertel",
+      "slogan": "Sagen was ist. Immer neugierig.",
+      "city": "Dresden",
+      "bio": "Unternehmer aus Sachsen. Seriengründer im Bereich IT. AI Vorreiter. Venture Spezialist. Informatiker mit MBA. Fachbuchautor. Ex-Geschäftsführer eines new-Energy-Startup. Ex-Manager bei der Deutschen Telekom.\n\nEhemann, Papa und Opa. Freigeist. spätpolitisiert. Sachsenwahlanfechter. Eigenvillawerkler. Rouladenmacher. Segler.  Schachspieler.  \n\nUngepikst.",
+      "image": "/static/people/Matthias_Hertel_Kiwigrid.jpg",
+      "links": [
+        {
+          "label": "me",
+          "url": "https://matthias-hertel.de/de"
+        },
+        {
+          "label": "LinkedIn",
+          "url": "https://www.linkedin.com/in/matthiashertel/"
+        },
+        {
+          "label": "fastbreak.one",
+          "url": "https://fastbreak.one"
+        },
+        {
+          "label": "TwentyOne",
+          "url": "https://twentyone.de"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "name": "Mike Kuehne",
+      "slogan": "Geht nicht, gibt es nicht!",
+      "city": "Bad Düben",
+      "bio": "Mike Kühne (geb.1967 in Leipzig) 1 x verheiratet, 2 Söhne, 1 Enkel,     Abschluß: Dipl.Kaufmann Handelshochschule Leipzig, Autohausunternehmer (10 Standorte, 340 Mitarbeiter), Bauträger, diverse Firmenbeteiligungen, Kommunalpolitiker seit 2004, Austritt aus der CDU 2017, Harleyfahrer, Segler, \"Holzwurm\". Geht nicht, gibt es nicht! Unternehmerische Ziele: 1.viele Menschen zu beschäftigen, 2. Die Richtigen zu beschäftigen. \n\nPolitische Ziele: Verschlankung und Rückbau Staat, Entbürokratisierung, faires Miteinander im Sinne der Bürger und nicht der selbstherrlichen Verwaltung,",
+      "image": "/static/people/Kuhne-bearbeitet_1.jpg",
+      "links": [
+        {
+          "label": "Unternehmen",
+          "url": "https://kuehne-autohaeuser.de/ansprechpartner/kuhne-mike/"
+        },
+        {
+          "label": "Linkedin",
+          "url": "https://www.linkedin.com/in/mike-k%C3%BChne-a924aa46"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "name": "Michael Voigt",
+      "slogan": "",
+      "city": "Großpößna",
+      "bio": "Ich stehe für eine verlässliche Mitte: Respekt vor Leistung, soziale Verantwortung und einen starken Rechtsstaat – damit Alltag und Zukunft wieder planbar werden.\"\n\nMichael Voigt wurde am 6. April 1970 in Leipzig geboren. Nach einer soliden Ausbildung zum Kfz-Mechaniker folgten das Studium zum Diplom-Betriebswirt und der Abschluss als geprüfter Bilanzbuchhalter. Anschließend studierte er Sozialpädagogik und erwarb einen Bachelor in Gesundheitspsychologie. Heute ist er Unternehmer aus Leipzig und trat 2025 zur Wahl in den Deutschen Bundestag an.  \n",
+      "image": "/static/people/MichaelVoigt320x509.png",
+      "links": []
+    },
+    {
+      "id": 18,
+      "name": "Bernd Wagner",
+      "slogan": "Ich bin alt genug, um die Wahrheit zu sagen.",
+      "city": "Grimma",
+      "bio": "Bernd Wagner (geboren 1949 in Erfurt) ist ein Unruheständler aus Grimma. Er ist Dipl.-Ing. (EDV), IT-Dienstleister und -Dozent (bis 2014), Autor, Hochseesegler, Reisender, Wahrheitssucher; verheiratet, 2 Töchter, 3 Enkel.\n\nWas er will: eine Regierung der Könner, ein Parlament der Weisen, die Wahrheit als Basis jeglichen Handelns, einen schlanken Staat, das Eindampfen der Verwaltung auf das Nötigste. ",
+      "image": "/static/people/BW.jpg",
+      "links": []
+    },
+    {
+      "id": 19,
+      "name": "Steffen Große",
+      "slogan": "",
+      "city": "Dresden",
+      "bio": "In Sachsen wird Biedenkopfs Erbe verspielt, v.a. durch die schlechte Wirtschaftspolitik seit Jahren. Dem muss man sich entgegenstellen.",
+      "image": "/static/people/SteffeGroe.jpg",
+      "links": []
+    }
+  ]
+}

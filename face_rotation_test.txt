@@ -1,0 +1,45 @@
+Face Rotation Test Results
+===========================
+Test started: 2025-08-02
+
+Format: Face ID -> Color -> Visible faces -> Front face clarity
+---------------------------------------------------------------
+
+SYSTEMATIC TEST RESULTS (All 12 rotations):
+Rotation 1 (0,0,0): No clear forward face
+Rotation 2 (0,π/3,0): No clear forward face  
+Rotation 3 (0,2π/3,0): No clear forward face
+Rotation 4 (0,π,0): No clear forward face
+Rotation 5 (0,4π/3,0): No clear forward face
+Rotation 6 (0,5π/3,0): No clear forward face
+Rotation 7 (π/3,0,0): ROT (Face 1) forward ✓
+Rotation 8 (π/3,π/3,0): No clear forward face
+Rotation 9 (π/3,2π/3,0): No clear forward face
+Rotation 10 (π/3,π,0): CYAN (Face 6) forward ✓
+Rotation 11 (π/3,4π/3,0): No clear forward face
+Rotation 12 (π/3,5π/3,0): No clear forward face
+
+CORRECTED SYSTEM TEST RESULTS:
+Face 1 rotation (π/3,0,0): ROT (Face 1) forward ✓ CORRECT!
+Face 2 rotation (π/3,2π/5,0): [needs testing]
+Face 3 rotation (π/3,4π/5,0): [needs testing]
+Face 4 rotation (π/3,6π/5,0): [needs testing]
+Face 5 rotation (π/3,8π/5,0): [needs testing]
+Face 6 rotation (π/3,π,0): CYAN (Face 6) forward ✓ CORRECT!
+Face 7 rotation (-π/3,0,0): HELLGRÜN (Face 12) forward ✓ WRONG FACE!
+Face 8 rotation (-π/3,2π/5,0): [needs testing]
+Face 9 rotation (-π/3,4π/5,0): [needs testing]
+Face 10 rotation (-π/3,6π/5,0): [needs testing]
+Face 11 rotation (-π/3,8π/5,0): [needs testing]
+Face 12 rotation (-π/3,π,0): GRÜN (Face 2) forward ✓ WRONG FACE!
+
+MAJOR DISCOVERY:
+- Face 1 → shows Face 1 (Rot) ✓ CORRECT
+- Face 6 → shows Face 6 (Cyan) ✓ CORRECT  
+- Face 7 → shows Face 12 (Hellgrün) ✗ WRONG MAPPING
+- Face 12 → shows Face 2 (Grün) ✗ WRONG MAPPING
+
+PATTERN IDENTIFIED:
+- π/3 X-rotation works for first ring (faces 1-6)
+- -π/3 X-rotation works for second ring (faces 7-12) 
+- BUT face mapping is scrambled in second ring!

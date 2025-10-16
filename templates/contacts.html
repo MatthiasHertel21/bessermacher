@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}Kontakte – Aus eigener Kraft{% endblock %}
+{% block head_extra %}<style>
+.kontakt-layout {display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;}
+@media (max-width: 1000px){ .kontakt-layout {grid-template-columns:1fr;} }
+.kontakt-list {background:#fff;border:1px solid #eee;border-radius:10px;padding:14px;max-height:70vh;overflow:auto;}
+.kontakt-item {border:1px solid #ddd;border-radius:8px;padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:6px;}
+.kontakt-item.done {background:#f7faf7;border-color:#cfe9d4;}
+.kontakt-item .head {display:flex;justify-content:space-between;gap:8px;align-items:center;}
+.kontakt-item .name {font-weight:600;}
+.badge {display:inline-block;padding:2px 8px;font-size:0.65rem;font-weight:600;border-radius:12px;letter-spacing:.5px;background:#eee;color:#555;}
+.badge.open {background:#fff5d6;color:#9a6d00;}
+.badge.done {background:#e2f5e7;color:#1d6d30;}
+.actions {display:flex;gap:8px;flex-wrap:wrap;}
+.actions button {padding:6px 10px;border:none;border-radius:6px;background:var(--color-primary);color:#fff;font-weight:600;cursor:pointer;}
+.actions button.secondary {background:#666;}
+.comment {border:1px solid #ddd;border-radius:8px;padding:8px 10px;margin-top:6px;}
+.comment small {display:block;color:#666;font-size:0.65rem;margin-top:4px;}
+</style>{% endblock %}
+{% block content %}
+<h1 class="page-title">Kontakt-Einreichungen</h1>
+<div id="msg" style="font-size:0.85rem;color:#666;margin:-8px 0 12px;"></div>
+<div class="kontakt-layout">
+  <div class="kontakt-list" id="list"></div>
+  <div>
+    <div id="detail" style="background:#fff;border:1px solid #eee;border-radius:10px;padding:16px;min-height:200px;">
+      <div class="empty-hint">Bitte links einen Eintrag auswählen.</div>
+    </div>
+  </div>
+</div>
+<script>
+const state = { list: [], active: null };
+function short(ts){ if(!ts) return ''; return ts.replace('T',' ').replace(/\..*/,''); }
+function escapeHtml(s){ return (s||'').replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
+async function loadContacts(){
+  const res = await fetch('/api/contacts');
+  if(!res.ok){ document.getElementById('msg').textContent='Fehler beim Laden'; return; }
+  const data = await res.json(); state.list = data.contacts||[]; renderList(); if(state.active){ const f=state.list.find(x=>x.id===state.active.id); if(f) openContact(f.id); }
+}
+function badge(st){ return `<span class="badge ${st}">${st==='done'?'Erledigt':'Offen'}</span>`; }
+function renderList(){ const box=document.getElementById('list'); const items=state.list.slice().sort((a,b)=> (b.updated_at||b.created_at||'').localeCompare(a.updated_at||a.created_at||'')); box.innerHTML=items.map(c=>`<div class=\"kontakt-item ${c.status==='done'?'done':''}\" onclick=\"openContact(${c.id})\"><div class=\"head\"><span class=\"name\">${escapeHtml(c.name)} &lt;${escapeHtml(c.email)}&gt;</span><span>${badge(c.status)}</span></div><div style=\"font-size:0.75rem;color:#666;\">#${c.id} • ${short(c.created_at)}${c.done_at? ' • erledigt '+short(c.done_at)+' von '+escapeHtml(c.done_by||''):''}</div><div style=\"font-size:0.9rem;color:#222;\">${escapeHtml(c.message).slice(0,200)}</div><div class=\"actions\" style=\"margin-top:6px;\"><button class=\"secondary\" onclick=\"event.stopPropagation(); setStatus(${c.id},'done')\">Erledigt</button><button onclick=\"event.stopPropagation(); del(${c.id})\" style=\"background:var(--color-primary-dark);\">Löschen</button></div></div>`).join(''); }
+function renderDetail(c){
+  const el=document.getElementById('detail');
+  el.innerHTML = `<div><div style=\"display:flex;justify-content:space-between;align-items:center;gap:8px;\"><strong>${escapeHtml(c.name)} &lt;${escapeHtml(c.email)}&gt;</strong>${badge(c.status)}</div><div style=\"color:#666;font-size:0.8rem;margin:4px 0 10px;\">Erstellt ${short(c.created_at)}${c.updated_at?' • Update '+short(c.updated_at):''}${c.done_at?' • erledigt '+short(c.done_at)+' von '+escapeHtml(c.done_by||''):''}</div><div style=\"white-space:pre-wrap;\">${escapeHtml(c.message)}</div></div>` + renderComments(c) + renderCommentForm(c);
+}
+function renderComments(c){ const cs=c.comments||[]; if(!cs.length) return '<div class="empty-hint" style="margin-top:8px;">Noch keine Kommentare.</div>'; return '<h3 style="font-size:1rem;margin:14px 0 6px;">Kommentare</h3>' + cs.map(x=>`<div class=\"comment\"><div>${escapeHtml(x.text)}</div><small>von ${escapeHtml(x.author||'user')} • ${short(x.created_at)}</small></div>`).join(''); }
+function renderCommentForm(c){ return `<form onsubmit=\"addComment(event,${c.id})\" style=\"margin-top:10px;display:flex;gap:8px;\"><input name=\"text\" placeholder=\"Kommentar hinzufügen\" required style=\"flex:1;padding:8px 10px;border:1px solid #ccc;border-radius:6px;\" /><button type=\"submit\">Speichern</button></form>`; }
+async function openContact(id){ const c=state.list.find(x=>x.id===id); if(!c) return; state.active=c; renderList(); renderDetail(c); }
+async function setStatus(id,st){ const res=await fetch('/api/contacts/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:st})}); if(res.ok){ await loadContacts(); openContact(id);} }
+async function del(id){ if(!confirm('Eintrag wirklich löschen?')) return; const res=await fetch('/api/contacts/'+id,{method:'DELETE'}); if(res.ok){ state.active=null; await loadContacts(); document.getElementById('detail').innerHTML='<div class="empty-hint">Gelöscht. Bitte links einen Eintrag wählen.</div>'; } }
+async function addComment(e,id){ e.preventDefault(); const fd=new FormData(e.target); const text=fd.get('text'); const res=await fetch('/api/contacts/'+id+'/comments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})}); if(res.ok){ e.target.reset(); await loadContacts(); openContact(id);} }
+loadContacts();
+</script>
+{% endblock %}

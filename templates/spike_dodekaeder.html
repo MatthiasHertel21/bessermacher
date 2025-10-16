@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dodekaeder Spike - Aus eigener Kraft</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            font-family: Arial, sans-serif;
+            overflow: hidden;
+        }
+        #container { width: 100vw; height: 100vh; position: relative; }
+        #info, #controls, #debug-panel {
+            position: absolute; color: white; background: rgba(0,0,0,0.7);
+            padding: 12px; border-radius: 10px; z-index: 100;
+        }
+        #info { top: 20px; left: 20px; }
+        #controls { bottom: 20px; left: 20px; }
+        #debug-panel { top: 20px; right: 20px; min-width: 260px; background: rgba(0,0,0,0.8); }
+        #debug-panel.collapsed .debug-body { display: none; }
+        .face-button { margin: 2px; padding: 5px 10px; border: none; border-radius: 5px; cursor: pointer; font-size: 12px; color: white; }
+        .face-button:hover { opacity: 0.85; }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <div id="info">
+            <h3>🎲 Dodekaeder Spike</h3>
+            <p><strong>Aktuelle Fläche:</strong> <span id="currentFace">1</span></p>
+            <p><strong>Farbe:</strong> <span id="currentColor">Rot</span></p>
+            <p><strong>Nachbarn:</strong> <span id="neighbors">2,10,8,7,6</span></p>
+        </div>
+
+        <div id="controls">
+            <p><strong>Flächen-Navigation:</strong></p>
+            <div id="faceButtons"></div>
+            <p style="font-size: 12px; margin-top: 10px;">💡 Klicke auf eine Fläche oder verwende die Buttons</p>
+        </div>
+
+        <div id="debug-panel">
+            <h4 style="display:flex;justify-content:space-between;align-items:center;">
+                🛠️ Debug-Modus
+                <button id="toggle-debug" style="padding:3px 8px;font-size:10px;background:#555;color:white;border:none;border-radius:3px;">Ausblenden</button>
+            </h4>
+            <div class="debug-body" style="font-size: 12px; color: #ffffaa;">
+                Minimales Debug-Panel. Hier können später Details erscheinen.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class DodecahedronSpike {
+            constructor() {
+                this.container = document.getElementById('container');
+                this.scene = new THREE.Scene();
+                this.camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+                this.camera.position.set(0, 0, 6);
+                this.renderer = new THREE.WebGLRenderer({ antialias: true });
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.container.appendChild(this.renderer.domElement);
+
+                this.faceColors = [
+                    { name: 'Rot', hex: '#ff4444' }, { name: 'Grün', hex: '#44ff44' }, { name: 'Blau', hex: '#4444ff' },
+                    { name: 'Gelb', hex: '#ffff44' }, { name: 'Magenta', hex: '#ff44ff' }, { name: 'Cyan', hex: '#44ffff' },
+                    { name: 'Orange', hex: '#ff8844' }, { name: 'Lila', hex: '#8844ff' }, { name: 'Lime', hex: '#88ff44' },
+                    { name: 'Pink', hex: '#ff4488' }, { name: 'Hellblau', hex: '#4488ff' }, { name: 'Hellgrün', hex: '#44ff88' }
+                ];
+                this.neighbors = {};
+                this.currentFace = 1;
+                this.faceBases = new Map();
+
+                this.createLighting();
+                this.createDodecahedron();
+                this.createFaceButtons();
+                this.addEventListeners();
+                this.bindDebugToggle();
+                this.updateInfo();
+                this.animate();
+            }
+
+            createLighting() {
+                this.scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+                const dir = new THREE.DirectionalLight(0xffffff, 0.5);
+                dir.position.set(2, 3, 5);
+                this.scene.add(dir);
+            }
+
+            createDodecahedron() {
+                const geometry = new THREE.DodecahedronGeometry(2, 0);
+                // ensure groups: split triangles equally into 12 groups (3 triangles per pentagon)
+                geometry.clearGroups();
+                const index = geometry.index;
+                const triCount = (index ? index.count : geometry.attributes.position.count) / 3;
+                const trisPerGroup = Math.floor(triCount / 12);
+                const indicesPerGroup = trisPerGroup * 3;
+                for (let i = 0; i < 12; i++) {
+                    const start = i * indicesPerGroup; // groups refer to indices when indexed
+                    const count = indicesPerGroup;
+                    geometry.addGroup(start, count, i);
+                }
+
+                const materials = [];
+                for (let f = 1; f <= 12; f++) {
+                    materials.push(new THREE.MeshLambertMaterial({
+                        map: this.createPentagonTexture(f),
+                        side: THREE.DoubleSide
+                    }));
+                }
+
+                this.dodecahedron = new THREE.Mesh(geometry, materials);
+                this.scene.add(this.dodecahedron);
+                this.computeNeighborsFromGeometry(geometry);
+            }
+
+            // Create an undistorted pentagon texture with a big face number
+            createPentagonTexture(faceNumber) {
+                const size = 512;
+                const canvas = document.createElement('canvas');
+                canvas.width = size; canvas.height = size;
+                const ctx = canvas.getContext('2d');
+                // background color per face
+                ctx.fillStyle = this.faceColors[faceNumber - 1].hex;
+                ctx.fillRect(0, 0, size, size);
+                // draw pentagon outline centered
+                const cx = size / 2, cy = size / 2, r = size * 0.4;
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(-Math.PI / 2);
+                ctx.beginPath();
+                for (let i = 0; i < 5; i++) {
+                    const a = (i / 5) * Math.PI * 2;
+                    const x = Math.cos(a) * r;
+                    const y = Math.sin(a) * r;
+                    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                }
+                ctx.closePath();
+                ctx.lineWidth = Math.max(2, size * 0.01);
+                ctx.strokeStyle = '#ffffff';
+                ctx.stroke();
+                ctx.restore();
+                // number label
+                ctx.fillStyle = '#ffffff';
+                ctx.font = `${Math.floor(size * 0.45)}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(String(faceNumber), cx, cy);
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.anisotropy = 8;
+                tex.needsUpdate = true;
+                return tex;
+            }
+
+            computeNeighborsFromGeometry(geometry){
+                const groups = geometry.groups;
+                const pos = geometry.attributes.position;
+                const idx = geometry.index;
+                // Helper to get or create an index for a vertex position when geometry is non-indexed
+                const keyOf = (i)=>{
+                    return `${pos.array[i*3].toFixed(5)},${pos.array[i*3+1].toFixed(5)},${pos.array[i*3+2].toFixed(5)}`;
+                };
+                let indexArray;
+                if (idx){
+                    indexArray = idx.array;
+                } else {
+                    // Build a pseudo-index map by collapsing identical positions
+                    const map = new Map();
+                    indexArray = new Uint32Array(pos.count);
+                    let next = 0;
+                    for (let i=0;i<pos.count;i++){
+                        const k = keyOf(i);
+                        if (!map.has(k)) map.set(k, next++);
+                        indexArray[i] = map.get(k);
+                    }
+                }
+                // Collect unique vertex indices per group
+                const groupVerts = groups.map(g=>{
+                    const s = new Set();
+                    for (let i=g.start;i<g.start+g.count;i++){
+                        s.add(indexArray[i]);
+                    }
+                    return s;
+                });
+                // Compute neighbors: groups sharing exactly two vertices form an edge
+                const neighborMap = {};
+                for (let i=0;i<groups.length;i++){
+                    const nbs = [];
+                    for (let j=0;j<groups.length;j++){
+                        if (i===j) continue;
+                        const si = groupVerts[i];
+                        const sj = groupVerts[j];
+                        let shared = 0;
+                        // Small early-out by iterating smaller set
+                        const small = si.size < sj.size ? si : sj;
+                        const large = si.size < sj.size ? sj : si;
+                        for (const v of small){ if (large.has(v)) { shared++; if (shared>2) break; } }
+                        if (shared === 2) nbs.push(j+1); // store 1-based face ids
+                    }
+                    neighborMap[i+1] = nbs;
+                }
+                this.neighbors = neighborMap;
+                // Basic integrity check and log
+                for (let f=1; f<=groups.length; f++){
+                    const list = this.neighbors[f] || [];
+                    if (list.length !== 5){ console.warn(`Face ${f} has ${list.length} neighbors`, list); }
+                }
+                this.updateInfo();
+            }
+
+            computeFaceBasis(geometry, faceNumber) {
+                if (this.faceBases.has(faceNumber)) return this.faceBases.get(faceNumber);
+                const pos = geometry.attributes.position;
+                const idx = geometry.index;
+                const g = geometry.groups[faceNumber - 1];
+                if (!g) return null;
+                const getV = (vi) => new THREE.Vector3(pos.array[vi*3], pos.array[vi*3+1], pos.array[vi*3+2]);
+                const tris = [];
+                if (idx) {
+                    for (let i = g.start; i < g.start + g.count; i += 3) {
+                        const a = idx.array[i], b = idx.array[i+1], c = idx.array[i+2];
+                        tris.push([getV(a), getV(b), getV(c)]);
+                    }
+                } else {
+                    for (let i = g.start; i < g.start + g.count; i += 3) tris.push([getV(i), getV(i+1), getV(i+2)]);
+                }
+
+                const unique = [];
+                const keys = new Set();
+                const keyOf = (v) => `${v.x.toFixed(5)},${v.y.toFixed(5)},${v.z.toFixed(5)}`;
+                for (const [a,b,c] of tris) for (const v of [a,b,c]) { const k = keyOf(v); if (!keys.has(k)) { keys.add(k); unique.push(v.clone()); } }
+                const origin = new THREE.Vector3(); unique.forEach(v => origin.add(v)); origin.multiplyScalar(1/unique.length);
+                const normal = new THREE.Vector3();
+                for (const [a,b,c] of tris) {
+                    const ab = new THREE.Vector3().subVectors(b,a), ac = new THREE.Vector3().subVectors(c,a);
+                    normal.add(new THREE.Vector3().crossVectors(ab, ac));
+                }
+                normal.normalize();
+                let u = new THREE.Vector3().subVectors(unique[0], origin);
+                u.sub(normal.clone().multiplyScalar(u.dot(normal))); if (u.lengthSq() === 0) u = new THREE.Vector3(1,0,0); else u.normalize();
+                const v = new THREE.Vector3().crossVectors(normal, u).normalize();
+                let avgR = 0; unique.forEach(p => avgR += p.clone().sub(origin).length()); avgR /= unique.length;
+                const cellSize = (2*avgR)/20;
+                // order boundary vertices around centroid using (u,v) plane
+                const points2d = unique.map(p => {
+                    const d = p.clone().sub(origin);
+                    return { p3: p.clone(), u: d.dot(u), v: d.dot(v) };
+                });
+                points2d.sort((a,b)=>Math.atan2(a.v,a.u)-Math.atan2(b.v,b.u));
+                const ordered = points2d.map(o=>o.p3);
+                const basis = { origin, u, v, normal, ordered, cellSize };
+                this.faceBases.set(faceNumber, basis);
+                return basis;
+            }
+
+            // Removed shader-based material; using canvas textures per face for robustness
+
+            createFaceButtons() {
+                const container = document.getElementById('faceButtons'); if (!container) return;
+                for (let i=1;i<=12;i++){ const b=document.createElement('button'); b.className='face-button'; b.textContent=i; b.style.backgroundColor=this.faceColors[i-1].hex; b.onclick=()=>this.rotateTo(i); container.appendChild(b);}  
+            }
+
+            getFaceTargetQuaternion(faceId){
+                if (!this.dodecahedron) return new THREE.Quaternion();
+                const geom = this.dodecahedron.geometry;
+                const basis = this.computeFaceBasis(geom, faceId);
+                if (!basis) return new THREE.Quaternion();
+                const forward = new THREE.Vector3(0,0,1);
+                const qAlign = new THREE.Quaternion().setFromUnitVectors(basis.normal.clone().normalize(), forward);
+                // Refined roll: align the lowest edge of the pentagon horizontally (parallel to X-axis)
+                if (basis.ordered && basis.ordered.length >= 5) {
+                    const pts = basis.ordered.map(p=>p.clone().applyQuaternion(qAlign));
+                    let bestI = 0, bestAvgY = Infinity;
+                    for (let i=0;i<5;i++){
+                        const a = pts[i], b = pts[(i+1)%5];
+                        const avgY = (a.y + b.y) / 2;
+                        if (avgY < bestAvgY){ bestAvgY = avgY; bestI = i; }
+                    }
+                    const a = pts[bestI], b = pts[(bestI+1)%5];
+                    const edgeAngle = Math.atan2(b.y - a.y, b.x - a.x);
+                    const qRoll = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1), -edgeAngle);
+                    return qRoll.multiply(qAlign);
+                }
+                return qAlign;
+            }
+
+            rotateTo(faceId){
+                if (!this.dodecahedron) return;
+                // start a smooth slerp animation towards the target quaternion
+                const qFrom = this.dodecahedron.quaternion.clone();
+                const qTo = this.getFaceTargetQuaternion(faceId);
+                this._anim = { start: performance.now(), dur: 800, from: qFrom, to: qTo, face: faceId };
+                this._isAnimating = true;
+            }
+            updateInfo(){
+                const cf=document.getElementById('currentFace'); if(cf) cf.textContent=this.currentFace;
+                const cc=document.getElementById('currentColor'); if(cc) cc.textContent=this.faceColors[this.currentFace-1].name;
+                const n=document.getElementById('neighbors'); if(n) n.textContent=this.neighbors[this.currentFace].join(',');
+            }
+
+            addEventListeners(){
+                window.addEventListener('resize',()=>{ this.camera.aspect=window.innerWidth/window.innerHeight; this.camera.updateProjectionMatrix(); this.renderer.setSize(window.innerWidth, window.innerHeight);});
+                // simple drag rotate
+                let down=false, mx=0,my=0; this.renderer.domElement.addEventListener('mousedown',e=>{down=true;mx=e.clientX;my=e.clientY; this._isAnimating=false;});
+                window.addEventListener('mouseup',()=>down=false);
+                window.addEventListener('mousemove',e=>{ if(!down) return; const dx=e.clientX-mx; const dy=e.clientY-my; if(this.dodecahedron){ this.dodecahedron.rotation.y+=dx*0.005; this.dodecahedron.rotation.x+=dy*0.005; } mx=e.clientX; my=e.clientY; });
+                // click-to-rotate neighbor face
+                this.raycaster = new THREE.Raycaster();
+                this.mouse = new THREE.Vector2();
+                this.renderer.domElement.addEventListener('click', (e)=>{
+                    if (!this.dodecahedron) return;
+                    const rect = this.renderer.domElement.getBoundingClientRect();
+                    this.mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+                    this.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+                    this.raycaster.setFromCamera(this.mouse, this.camera);
+                    const hits = this.raycaster.intersectObject(this.dodecahedron, true);
+                    if (!hits.length) return;
+                    const hit = hits[0];
+                    // faceIndex is triangle index; map to group via index ranges
+                    const faceTri = hit.faceIndex != null ? hit.faceIndex : 0;
+                    const geom = this.dodecahedron.geometry;
+                    const idxStart = faceTri * 3; // index buffer position for this triangle
+                    let groupIdx = 0;
+                    for (const g of geom.groups){
+                        if (idxStart >= g.start && idxStart < g.start + g.count){ groupIdx = g.materialIndex; break; }
+                    }
+                    const clickedFace = groupIdx + 1;
+                    const front = this.getFrontFaceId();
+                    if (clickedFace !== front && this.neighbors[front] && this.neighbors[front].includes(clickedFace)){
+                        this.rotateTo(clickedFace);
+                    }
+                });
+            }
+
+            getFrontFaceId(){
+                if (!this.dodecahedron) return this.currentFace || 1;
+                const forward = new THREE.Vector3(0,0,1);
+                let bestFace = 1; let bestDot = -Infinity;
+                for (let f=1; f<=12; f++){
+                    const basis = this.computeFaceBasis(this.dodecahedron.geometry, f);
+                    const nWorld = basis.normal.clone().applyQuaternion(this.dodecahedron.quaternion);
+                    const d = nWorld.dot(forward);
+                    if (d > bestDot){ bestDot = d; bestFace = f; }
+                }
+                return bestFace;
+            }
+
+            bindDebugToggle(){ const panel=document.getElementById('debug-panel'); const btn=document.getElementById('toggle-debug'); if(panel&&btn){ btn.addEventListener('click',()=>{ const c=panel.classList.toggle('collapsed'); btn.textContent=c?'Einblenden':'Ausblenden'; }); } }
+
+            animate(){
+                requestAnimationFrame(()=>this.animate());
+                // handle rotation animation
+                if (this._isAnimating && this._anim) {
+                    const now = performance.now();
+                    const t = Math.min(1, (now - this._anim.start) / this._anim.dur);
+                    const eased = t<0.5 ? 2*t*t : -1+(4-2*t)*t; // easeInOutQuad
+                    const q = new THREE.Quaternion();
+                    q.slerpQuaternions(this._anim.from, this._anim.to, eased);
+                    this.dodecahedron.quaternion.copy(q);
+                    if (t >= 1) {
+                        this._isAnimating = false;
+                        this.currentFace = this._anim.face;
+                        this.updateInfo();
+                    }
+                }
+                // Track front face when idle
+                if (!this._isAnimating && this.dodecahedron){
+                    const front = this.getFrontFaceId();
+                    if (front !== this.currentFace){ this.currentFace = front; this.updateInfo(); }
+                }
+                this.renderer.render(this.scene,this.camera);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded',()=>{ window.dodecahedronSpike = new DodecahedronSpike(); });
+    </script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+{
+  "blocks": {
+    "impressum.title": {
+      "html": "Impressum",
+      "updated_at": "2025-10-10T08:15:50.659574",
+      "updated_by": "mhe"
+    },
+    "impressum.body": {
+      "html": "<p><b>Angaben gemäß § 5 TMG&nbsp;&nbsp;</b></p><p>Aus eigener Kraft – Netzwerk Sachsen&nbsp;&nbsp;<br>c/o Matthias Berger&nbsp;&nbsp;<br>Brückenstraße 5&nbsp;&nbsp;<br>04668 Grimma&nbsp;&nbsp;</p><p><b>Vertretungsberechtigte Personen:&nbsp;&nbsp;</b></p><p>Mike Kühne, Matthias Berger, Prof. Knut Löschke,&nbsp;&nbsp;Antje Hermenau, Günther Schneider,&nbsp;Matthias Hertel</p><p><strong>Kontakt</strong><br>E-Mail: buerogrimma@gmail.com<br></p><p><strong>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</strong><br>Bernd Wagner,&nbsp;Brückenstraße 5 ,&nbsp;04668 Grimma</p><p><strong>Haftung für Inhalte</strong><br>Die Inhalte unserer Seiten wurden mit größter Sorgfalt erstellt. Für die Richtigkeit, Vollständigkeit und Aktualität der Inhalte übernehmen wir jedoch keine Gewähr. Als Diensteanbieter sind wir gemäß § 7 Abs.1 TMG für eigene Inhalte auf diesen Seiten nach den allgemeinen Gesetzen verantwortlich. Nach §§ 8 bis 10 TMG sind wir als Diensteanbieter jedoch nicht verpflichtet, übermittelte oder gespeicherte fremde Informationen zu überwachen oder nach Umständen zu forschen, die auf eine rechtswidrige Tätigkeit hinweisen.</p><p><strong>Haftung für Links</strong><br>Unser Angebot enthält ggf. Links zu externen Webseiten Dritter, auf deren Inhalte wir keinen Einfluss haben. Deshalb können wir für diese fremden Inhalte auch keine Gewähr übernehmen.</p><p><strong>Urheberrecht</strong><br>Die durch die Seitenbetreiber erstellten Inhalte und Werke auf diesen Seiten unterliegen dem deutschen Urheberrecht. Beiträge Dritter sind als solche gekennzeichnet.</p><p><strong>Bildnachweise</strong><br>Sofern nicht anders angegeben: Eigene Aufnahmen; lizenzfreie Medien von <br>Pexels.com (www.pexels.com), Unsplash.com (unsplash.com), DALLE openai.com/dall-e)</p>",
+      "updated_at": "2025-10-10T08:15:50.671520",
+      "updated_by": "mhe"
+    },
+    "personen.top": {
+      "html": "Im AEK Netzwerk engagieren sich viele Bürger um unser Land wieder in Ordnung zu bringen. Einige stellen sich hier vor. Da alle im Netzwerk engagierten Personen gleichberechtigt sind, wird dieses Auslistung dynamisch angezeigt.&nbsp;&nbsp;",
+      "updated_at": "2025-10-10T17:41:07.652151",
+      "updated_by": "mhe"
+    },
+    "personen.bottom": {
+      "html": "<p>Möchtest du dich einbringen oder jemanden vorschlagen? <a href=\"/kontakt\">Schreib uns</a>.</p>",
+      "updated_at": "2025-10-10T17:41:07.660928",
+      "updated_by": "mhe"
+    },
+    "artikel.top": {
+      "html": "<p>Hier finden Sie Beiträge der Personen aus unserem Netzwerk. Inhaltlich verantwortlich ist der jeweilige Autor.</p>",
+      "updated_at": "2025-10-09T13:08:41.778869",
+      "updated_by": "mhe"
+    },
+    "artikel.bottom": {
+      "html": "<p>Sie wollen sich bei AEK engagieren und und eigene Beiträge publizieren? Schreiben Sie uns!</p>",
+      "updated_at": "2025-10-09T13:08:41.793400",
+      "updated_by": "mhe"
+    },
+    "kontakt.intro": {
+      "html": "Sie möchten sich fürs aek‑Netzwerk bewerben oder eine Person vorschlagen? Schreiben Sie uns kurz.&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;",
+      "updated_at": "2025-10-09T13:09:04.894810",
+      "updated_by": "mhe"
+    },
+    "home.title": {
+      "html": "Aus eigener Kraft",
+      "updated_at": "2025-10-12T16:09:12.006951",
+      "updated_by": "mhe"
+    },
+    "home.intro": {
+      "html": "<p>Wir sind ein <b>Netzwerk von Persönlichkeiten</b> aus Sachsen, die sich aus <b>Sorge um unser Land</b> zusammengeschlossen haben. Da die anstehenden Probleme von den regierenden Parteien nicht gelöst werden, übernehmen wir Verantwortung – aus eigener Kraft (AEK).</p><p>Auf dem Fundament von <b>Freiheit, Verantwortung und Zusammenhalt</b> begegnen wir den aktuellen Herausforderungen mit klugen und innovativen Ideen – gemeinsam mit allen, die sich zur freiheitlich-demokratischen Grundordnung bekennen.</p><p>Wir verstehen uns als Teil einer <b>aktiven Bürgergesellschaft</b>. Wir gestalten was unser Land voranbringt und tragen dazu bei, einen drohenden Krieg zu verhindern.</p>",
+      "updated_at": "2025-10-12T16:09:12.016522",
+      "updated_by": "mhe"
+    }
+  }
+}

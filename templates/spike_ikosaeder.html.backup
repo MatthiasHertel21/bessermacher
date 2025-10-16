@@ -1,0 +1,1807 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interaktiver 3D Dodekaeder - Die Bessermacher Sachsen</title>
+    <link rel="icon" type="image/svg+xml" href="/static/bessermacher-icon.svg">
+    <link rel="alternate icon" href="/static/image/bms_logo_trans.png">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            font-family: 'Inter', Arial, sans-serif;
+            color: white;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        .viewer-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px 20px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            color: #1e8d2c;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        .controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+        }
+
+        .control-btn {
+            display: block;
+            width: 100%;
+            padding: 8px 12px;
+            margin: 5px 0;
+            background: #1e8d2c;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: background-color 0.3s;
+        }
+
+        .control-btn:hover {
+            background: #157a24;
+        }
+
+        .face-controls {
+            position: absolute;
+            top: 20px;
+            left: 350px;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
+            width: 450px;
+        }
+
+        .face-controls h3 {
+            color: #1e8d2c;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .dice-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 5px;
+            background: rgba(30, 141, 44, 0.2);
+            border: 2px solid #1e8d2c;
+        }
+
+        .dice-btn {
+            width: 80px;
+            height: 40px;
+            background: linear-gradient(45deg, #1e8d2c, #157a24);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 12px;
+            margin-right: 10px;
+            transition: transform 0.2s;
+        }
+
+        .dice-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .face-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            padding: 5px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            flex-wrap: wrap;
+        }
+
+        .angle-row {
+            display: flex;
+            gap: 5px;
+            flex: 1;
+            margin-right: 10px;
+        }
+
+        .neighbors-row {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            margin-top: 5px;
+        }
+
+        .face-btn {
+            width: 40px;
+            height: 40px;
+            border: 2px solid #666;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            color: #000;
+            text-shadow: 1px 1px 1px rgba(255,255,255,0.8);
+            margin-right: 10px;
+            transition: transform 0.2s;
+        }
+
+        .face-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .angle-inputs {
+            display: flex;
+            gap: 5px;
+            flex: 1;
+        }
+
+        .angle-input {
+            width: 60px;
+            padding: 4px;
+            border: 1px solid #666;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.9);
+            color: #000;
+            font-size: 12px;
+            text-align: center;
+        }
+
+        .neighbors-input {
+            width: 120px;
+            padding: 4px;
+            border: 1px solid #666;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.9);
+            color: #000;
+            font-size: 12px;
+            text-align: center;
+        }
+
+        .angle-label {
+            font-size: 10px;
+            color: #ccc;
+            margin-right: 5px;
+            width: 15px;
+        }
+
+        .info-panel {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            max-width: 300px;
+            transition: opacity 0.3s;
+        }
+
+        .info-panel h3 {
+            color: #1e8d2c;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        .info-panel p {
+            font-size: 0.9rem;
+            line-height: 1.4;
+            opacity: 0.9;
+        }
+
+        #canvas-container {
+            flex: 1;
+            position: relative;
+            cursor: pointer;
+        }
+
+        #threejs-canvas {
+            display: block;
+            outline: none;
+        }
+
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 50;
+            text-align: center;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top: 3px solid #1e8d2c;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Mobile responsiveness */
+        @media (max-width: 768px) {
+            .header, .controls, .info-panel, .face-controls {
+                font-size: 0.8rem;
+                padding: 10px;
+            }
+            
+            .header h1 {
+                font-size: 1.2rem;
+            }
+            
+            .info-panel {
+                max-width: 250px;
+            }
+            
+            .face-controls {
+                position: static;
+                width: 100%;
+                max-height: 200px;
+                margin-top: 10px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header {
+                top: 10px;
+                left: 10px;
+                right: 10px;
+                text-align: center;
+            }
+            
+            .controls {
+                top: 80px;
+                right: 10px;
+            }
+            
+            .info-panel {
+                bottom: 10px;
+                left: 10px;
+                right: 10px;
+                max-width: none;
+            }
+            
+            .face-controls {
+                display: none; /* Hide on very small screens */
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="viewer-container">
+        <div class="header">
+            <h1>3D Dodekaeder Viewer</h1>
+            <p>Klicken Sie auf benachbarte Flächen zum Rotieren</p>
+        </div>
+
+        <div class="controls">
+            <button class="control-btn" onclick="dodecahedronViewer.resetView()">Reset</button>
+            <button class="control-btn" onclick="dodecahedronViewer.toggleAutoRotate()">Auto-Rotation</button>
+            <button class="control-btn" onclick="dodecahedronViewer.randomFace()">Zufällige Fläche</button>
+            <button class="control-btn" onclick="dodecahedronViewer.testAllRotations()">Alle Rotationen testen</button>
+            <button class="control-btn" onclick="dodecahedronViewer.saveTestResults()">Test Speichern</button>
+        </div>
+
+        <div class="face-controls">
+            <h3>Flächen-Rotationen (Grad)</h3>
+            
+            <!-- Dice Row for Random Angles -->
+            <div class="dice-row">
+                <button class="dice-btn" onclick="dodecahedronViewer.rollDice()" title="Zufällige Winkel generieren (30° Schritte)">
+                    🎲 WÜRFEL
+                </button>
+                <div class="angle-inputs">
+                    <div style="display: flex; align-items: center;">
+                        <span class="angle-label">X:</span>
+                        <input type="number" class="angle-input" 
+                               id="dice-angle-x" 
+                               value="0" 
+                               step="30" min="-360" max="360" readonly>
+                    </div>
+                    <div style="display: flex; align-items: center;">
+                        <span class="angle-label">Y:</span>
+                        <input type="number" class="angle-input" 
+                               id="dice-angle-y" 
+                               value="0" 
+                               step="30" min="-360" max="360" readonly>
+                    </div>
+                    <div style="display: flex; align-items: center;">
+                        <span class="angle-label">Z:</span>
+                        <input type="number" class="angle-input" 
+                               id="dice-angle-z" 
+                               value="0" 
+                               step="30" min="-360" max="360" readonly>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Logo Mode Toggle -->
+            <div class="logo-mode-row" style="margin: 10px 0;">
+                <button id="toggleLogoMode" class="dice-btn" onclick="dodecahedronViewer.toggleLogoDisplayMode()" 
+                        title="Umschalten zwischen 3D Sprite und orthogonaler Projektion">
+                    🔄 Switch to Orthogonal
+                </button>
+            </div>
+            
+            <div id="face-buttons-container">
+                <!-- Face buttons will be generated here -->
+            </div>
+        </div>
+
+        <div class="info-panel" id="info-panel">
+            <h3 id="face-title">Fläche 1</h3>
+            <p id="face-description">Klicken Sie auf eine benachbarte Fläche, um das Dodekaeder zu drehen.</p>
+        </div>
+
+        <div id="canvas-container">
+            <div class="loading" id="loading">
+                <div class="loading-spinner"></div>
+                <p>Lade 3D-Modell...</p>
+            </div>
+            <canvas id="threejs-canvas"></canvas>
+        </div>
+    </div>
+
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <script>
+        /**
+         * Interactive 3D Dodecahedron Viewer
+         * Uses Three.js for 3D rendering with face-click interaction
+         */
+        class DodecahedronViewer {
+            constructor() {
+                this.scene = null;
+                this.camera = null;
+                this.renderer = null;
+                this.dodecahedron = null;
+                this.faces = [];
+                this.currentFace = 1;
+                this.isAnimating = false;
+                this.autoRotate = false;
+                this.raycaster = new THREE.Raycaster();
+                this.mouse = new THREE.Vector2();
+                this.hoveredFace = null;
+                this.orthogonalMode = false; // Track logo display mode
+                
+                // Face colors and names for display
+                this.faceColors = [
+                    { hex: '#ff0000', name: 'Rot' },        // Face 1
+                    { hex: '#00ff00', name: 'Grün' },       // Face 2
+                    { hex: '#0000ff', name: 'Blau' },       // Face 3
+                    { hex: '#ffff00', name: 'Gelb' },       // Face 4
+                    { hex: '#ff00ff', name: 'Magenta' },    // Face 5
+                    { hex: '#00ffff', name: 'Cyan' },       // Face 6
+                    { hex: '#ff8000', name: 'Orange' },     // Face 7
+                    { hex: '#8000ff', name: 'Lila' },       // Face 8
+                    { hex: '#80ff00', name: 'Lime' },       // Face 9
+                    { hex: '#ff0080', name: 'Pink' },       // Face 10
+                    { hex: '#0080ff', name: 'Hellblau' },   // Face 11
+                    { hex: '#80ff80', name: 'Hellgrün' }    // Face 12
+                ];
+                
+                // Face adjacency map for dodecahedron - EMPIRICALLY TESTED AND CORRECTED
+                this.adjacencyMap = {
+                    1: [2, 10, 8, 7, 6],        // Face 1: Rot → empirically corrected
+                    2: [10, 1, 6, 3, 11],       // Face 2: Grün → empirically corrected  
+                    3: [9, 11, 2, 6, 4],        // Face 3: Blau → empirically corrected
+                    4: [6, 7, 5, 9, 3],         // Face 4: Gelb → empirically corrected
+                    5: [8, 12, 9, 4, 7],        // Face 5: Magenta → empirically corrected
+                    6: [3, 2, 1, 7, 4],         // Face 6: Cyan → empirically corrected
+                    7: [4, 6, 1, 8, 5],         // Face 7: Orange → empirically corrected
+                    8: [12, 5, 7, 1, 10],       // Face 8: Lila → empirically corrected
+                    9: [11, 3, 4, 5, 12],       // Face 9: Lime → empirically corrected
+                    10: [3, 12, 11, 1, 2],      // Face 10: Pink → empirically corrected
+                    11: [2, 3, 12, 10, 9],      // Face 11: Hellblau → empirically corrected
+                    12: [5, 8, 10, 11, 9]       // Face 12: Hellgrün → empirically corrected
+                };
+
+                this.init();
+            }
+
+            async init() {
+                console.log('Initializing DodecahedronViewer...');
+                this.createScene();
+                this.createCamera();
+                this.createRenderer();
+                this.createLighting();
+                await this.createDodecahedron();
+                this.createFaceButtons();
+                this.setupEventListeners();
+                this.animate();
+                
+                console.log('DodecahedronViewer initialized successfully');
+                // Hide loading screen
+                document.getElementById('loading').style.display = 'none';
+            }
+
+            createScene() {
+                this.scene = new THREE.Scene();
+                
+                // Create gradient background
+                const canvas = document.createElement('canvas');
+                canvas.width = 512;
+                canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+                
+                const gradient = ctx.createLinearGradient(0, 0, 0, 512);
+                gradient.addColorStop(0, '#1e3c72');
+                gradient.addColorStop(1, '#2a5298');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, 512, 512);
+                
+                const texture = new THREE.CanvasTexture(canvas);
+                this.scene.background = texture;
+            }
+
+            createCamera() {
+                const aspect = window.innerWidth / window.innerHeight;
+                this.camera = new THREE.PerspectiveCamera(45, aspect, 0.1, 1000);
+                this.camera.position.set(0, 0, 6); // Näher zur Kamera
+                this.camera.lookAt(0, 0, 0);
+                console.log('Camera created at position:', this.camera.position);
+            }
+
+            createRenderer() {
+                this.renderer = new THREE.WebGLRenderer({
+                    canvas: document.getElementById('threejs-canvas'),
+                    antialias: true,
+                    alpha: true
+                });
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                this.renderer.shadowMap.enabled = true;
+                this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            }
+
+            createLighting() {
+                // Ambient light
+                const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+                this.scene.add(ambientLight);
+
+                // Directional light
+                const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+                directionalLight.position.set(5, 5, 5);
+                directionalLight.castShadow = true;
+                directionalLight.shadow.mapSize.width = 2048;
+                directionalLight.shadow.mapSize.height = 2048;
+                this.scene.add(directionalLight);
+
+                // Additional fill light
+                const fillLight = new THREE.DirectionalLight(0x4a90e2, 0.3);
+                fillLight.position.set(-5, -5, -5);
+                this.scene.add(fillLight);
+            }
+
+            async createDodecahedron() {
+                console.log('Creating dodecahedron...');
+                
+                // Initialize face textures array for mode switching
+                this.faceTextures = [];
+                
+                // Create proper dodecahedron geometry
+                const geometry = new THREE.DodecahedronGeometry(2, 0);
+                console.log('Geometry created:', geometry);
+                
+                // Create optimized pentagonal textures for each face - CORRECTED MAPPING
+                const materials = [];
+                
+                // SIMPLIFIED: Each logical face shows its own number - no more confusion!
+                const faceMapping = {
+                    1: 1,   // Face 1 → shows 1 (correct)
+                    2: 2,   // Face 2 → shows 2 (correct)
+                    3: 3,   // Face 3 → shows 3 (correct)
+                    4: 4,   // Face 4 → shows 4 (correct)
+                    5: 5,   // Face 5 → shows 5 (correct)
+                    6: 6,   // Face 6 → shows 6 (correct)
+                    7: 7,   // Face 7 → shows 7 (correct)
+                    8: 8,   // Face 8 → shows 8 (correct)
+                    9: 9,   // Face 9 → shows 9 (correct)
+                    10: 10, // Face 10 → shows 10 (correct)
+                    11: 11, // Face 11 → shows 11 (correct)
+                    12: 12  // Face 12 → shows 12 (correct)
+                };
+                
+                for (let logicalFace = 1; logicalFace <= 12; logicalFace++) {
+                    // Get the face that should be displayed for this logical position
+                    const displayedFaceNum = faceMapping[logicalFace];
+                    const faceColor = this.faceColors[displayedFaceNum - 1];
+                    
+                    // Create optimized canvas for pentagonal face - higher resolution and better proportions
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 1024;  // Higher resolution
+                    canvas.height = 1024;
+                    const ctx = canvas.getContext('2d');
+                    
+                    // Anti-aliasing
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.imageSmoothingQuality = 'high';
+                    
+                    // Fill with face color background
+                    ctx.fillStyle = faceColor.hex;
+                    ctx.fillRect(0, 0, 1024, 1024);
+                    
+                    // Draw pentagonal border to help with mapping visualization
+                    const centerX = 512;
+                    const centerY = 512;
+                    const radius = 400; // Larger pentagon
+                    
+                    ctx.strokeStyle = '#000000';
+                    ctx.lineWidth = 8;
+                    ctx.beginPath();
+                    
+                    // Draw pentagon
+                    for (let i = 0; i < 5; i++) {
+                        const angle = (i * 2 * Math.PI / 5) - Math.PI / 2; // Start from top
+                        const x = centerX + radius * Math.cos(angle);
+                        const y = centerY + radius * Math.sin(angle);
+                        
+                        if (i === 0) {
+                            ctx.moveTo(x, y);
+                        } else {
+                            ctx.lineTo(x, y);
+                        }
+                    }
+                    ctx.closePath();
+                    ctx.stroke();
+                    
+                    // Fill pentagon area with slightly darker background for contrast
+                    ctx.fillStyle = this.adjustColor(faceColor.hex, -20);
+                    ctx.fill();
+                    
+                    // Special handling for Face 6 - Add Bessermacher Logo with SPRITE/BILLBOARD approach
+                    if (displayedFaceNum === 6) {
+                        console.log('Creating Face 6 with clean logo approach...');
+                        
+                        // For Face 6, create simple clean texture and add logo as separate 3D sprite
+                        try {
+                            // Create simple background texture for face 6
+                            ctx.clearRect(0, 0, 1024, 1024);
+                            
+                            // Clean white background with green pentagon
+                            ctx.fillStyle = '#ffffff';
+                            ctx.fillRect(0, 0, 1024, 1024);
+                            
+                            // Green pentagon border
+                            ctx.strokeStyle = '#1e8d2c';
+                            ctx.lineWidth = 16;
+                            ctx.beginPath();
+                            for (let i = 0; i < 5; i++) {
+                                const angle = (i * 2 * Math.PI / 5) - Math.PI / 2;
+                                const x = centerX + radius * Math.cos(angle);
+                                const y = centerY + radius * Math.sin(angle);
+                                if (i === 0) {
+                                    ctx.moveTo(x, y);
+                                } else {
+                                    ctx.lineTo(x, y);
+                                }
+                            }
+                            ctx.closePath();
+                            ctx.stroke();
+                            
+                            // Add "BESSERMACHER SACHSEN" text in center
+                            ctx.fillStyle = '#1e8d2c';
+                            ctx.font = 'bold 72px Arial';
+                            ctx.textAlign = 'center';
+                            ctx.textBaseline = 'middle';
+                            ctx.fillText('BESSERMACHER', centerX, centerY - 40);
+                            
+                            ctx.font = 'bold 56px Arial';
+                            ctx.fillText('SACHSEN', centerX, centerY + 40);
+                            
+                            // Create texture from this clean design
+                            const texture = new THREE.CanvasTexture(canvas);
+                            texture.needsUpdate = true;
+                            
+                            // Store texture for mode switching
+                            this.faceTextures[5] = texture; // Face 6 at index 5
+                            
+                            // Create material
+                            const material = new THREE.MeshLambertMaterial({
+                                map: texture,
+                                transparent: false,
+                                side: THREE.DoubleSide
+                            });
+                            
+                            materials.push(material);
+                            
+                            // NOW ADD LOGO AS SEPARATE 3D SPRITE (billboard that always faces camera)
+                            this.createLogoSprite();
+                            
+                            console.log(`Created clean Face 6 texture + Logo Sprite`);
+                            continue; // Skip the number drawing for Face 6
+                            
+                        } catch (error) {
+                            console.error('Error creating Face 6:', error);
+                            // Fall through to create normal texture with fallback
+                        }
+                    }
+                    
+                    // Add multiple face numbers in strategic positions within pentagon (for all faces except 6)
+                    ctx.fillStyle = '#000000';
+                    ctx.font = 'bold 64px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    
+                    // Strategic positions within pentagon (avoiding corners)
+                    const numberPositions = [
+                        {x: centerX, y: centerY - 150}, // Top
+                        {x: centerX - 120, y: centerY - 50}, // Top-left
+                        {x: centerX + 120, y: centerY - 50}, // Top-right
+                        {x: centerX - 80, y: centerY + 100}, // Bottom-left
+                        {x: centerX + 80, y: centerY + 100}  // Bottom-right
+                    ];
+                    
+                    numberPositions.forEach(pos => {
+                        // White outline for contrast
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.lineWidth = 8;
+                        ctx.strokeText(displayedFaceNum.toString(), pos.x, pos.y);
+                        
+                        // Black fill
+                        ctx.fillStyle = '#000000';
+                        ctx.fillText(displayedFaceNum.toString(), pos.x, pos.y);
+                    });
+                    
+                    // Large central number
+                    ctx.font = 'bold 120px Arial';
+                    
+                    // White outline for central number
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 12;
+                    ctx.strokeText(displayedFaceNum.toString(), centerX, centerY);
+                    
+                    // Black fill for central number
+                    ctx.fillStyle = '#000000';
+                    ctx.fillText(displayedFaceNum.toString(), centerX, centerY);
+                    
+                    // Create texture from canvas with better filtering
+                    const texture = new THREE.CanvasTexture(canvas);
+                    texture.needsUpdate = true;
+                    
+                    // Store texture for mode switching
+                    this.faceTextures[logicalFace - 1] = texture; // Store at 0-based index
+                    
+                    // Create material with better settings for pentagonal faces
+                    const material = new THREE.MeshLambertMaterial({
+                        map: texture,
+                        transparent: false,
+                        side: THREE.DoubleSide
+                    });
+                    
+                    materials.push(material);
+                    
+                    console.log(`Created optimized texture for logical face ${logicalFace} → displays face ${displayedFaceNum} (${faceColor.name})`);
+                }
+                
+                console.log('Created 12 individual face textures with numbers');
+                
+                // Set up material groups for each pentagon face
+                geometry.clearGroups();
+                
+                // Check how many triangles we actually have
+                const triangleCount = geometry.attributes.position.count / 3;
+                console.log('Total triangles in geometry:', triangleCount);
+                
+                // Calculate triangles per face
+                const trianglesPerFace = Math.floor(triangleCount / 12);
+                console.log('Triangles per face:', trianglesPerFace);
+                
+                for (let faceIndex = 0; faceIndex < 12; faceIndex++) {
+                    const start = faceIndex * trianglesPerFace * 3; // 3 vertices per triangle
+                    const count = trianglesPerFace * 3; // vertices per face
+                    geometry.addGroup(start, count, faceIndex);
+                }
+                console.log('Material groups set up:', geometry.groups);
+                
+                // Create the dodecahedron mesh with multiple materials
+                this.dodecahedron = new THREE.Mesh(geometry, materials);
+                this.dodecahedron.userData = { type: 'dodecahedron' };
+                
+                // For raycasting
+                this.faces = [this.dodecahedron];
+                
+                this.scene.add(this.dodecahedron);
+                console.log('Dodecahedron created and added to scene');
+                
+                // Set initial rotation to show face 1 prominently
+                this.rotateTo(1);
+            }
+
+            async createFaceTexture(faceId, currentFaceId = null) {
+                return new Promise((resolve) => {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 512;
+                    canvas.height = 512;
+                    const ctx = canvas.getContext('2d');
+                    
+                    // Background - einheitlich hellgrau
+                    ctx.fillStyle = '#f0f0f0';
+                    ctx.fillRect(0, 0, 512, 512);
+                    
+                    // Border
+                    ctx.strokeStyle = '#666666';
+                    ctx.lineWidth = 4;
+                    ctx.strokeRect(0, 0, 512, 512);
+                    
+                    // Face number - groß und zentriert
+                    ctx.fillStyle = '#1e8d2c';
+                    ctx.font = 'bold 180px Inter, Arial, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(faceId.toString(), 256, 256);
+                    
+                    const texture = new THREE.CanvasTexture(canvas);
+                    texture.needsUpdate = true;
+                    resolve(texture);
+                });
+            }
+
+            // Helper function to adjust color brightness
+            adjustColor(hex, percent) {
+                const num = parseInt(hex.replace("#", ""), 16);
+                const amt = Math.round(2.55 * percent);
+                const R = (num >> 16) + amt;
+                const G = (num >> 8 & 0x00FF) + amt;
+                const B = (num & 0x0000FF) + amt;
+                return "#" + (0x1000000 + (R < 255 ? R < 1 ? 0 : R : 255) * 0x10000 +
+                    (G < 255 ? G < 1 ? 0 : G : 255) * 0x100 +
+                    (B < 255 ? B < 1 ? 0 : B : 255)).toString(16).slice(1);
+            }
+
+            // NEW: Create Logo Sprite that always faces camera (billboard)
+            createLogoSprite() {
+                console.log('Creating logo sprite...');
+                
+                // Try to load actual logo first
+                const logoImage = new Image();
+                logoImage.crossOrigin = 'anonymous';
+                logoImage.onload = () => {
+                    // Create sprite with actual logo
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 512;
+                    canvas.height = 512;
+                    const ctx = canvas.getContext('2d');
+                    
+                    // Transparent background
+                    ctx.clearRect(0, 0, 512, 512);
+                    
+                    // Draw logo centered and moderately sized
+                    const logoSize = 200; // Much smaller logo
+                    const logoX = (512 - logoSize) / 2;
+                    const logoY = (512 - logoSize) / 2;
+                    
+                    ctx.drawImage(logoImage, logoX, logoY, logoSize, logoSize);
+                    
+                    const texture = new THREE.CanvasTexture(canvas);
+                    texture.needsUpdate = true;
+                    
+                    const spriteMaterial = new THREE.SpriteMaterial({
+                        map: texture,
+                        transparent: true,
+                        alphaTest: 0.1,
+                        sizeAttenuation: true  // Scale with distance
+                    });
+                    
+                    this.logoSprite = new THREE.Sprite(spriteMaterial);
+                    this.logoSprite.scale.set(0.8, 0.8, 1); // Much smaller scale
+                    this.logoSprite.position.set(0, 2.2, 0); // Position above dodecahedron
+                    this.logoSprite.visible = false; // Start invisible
+                    
+                    this.scene.add(this.logoSprite);
+                    console.log('Logo sprite created and added to scene');
+                };
+                logoImage.onerror = () => {
+                    console.log('Logo image failed to load, creating text sprite fallback');
+                    this.createTextSprite();
+                };
+                logoImage.src = '/static/image/bms_logo_trans.png';
+            }
+
+            // Fallback: Create text-only sprite
+            createTextSprite() {
+                console.log('Creating text sprite fallback...');
+                
+                const canvas = document.createElement('canvas');
+                canvas.width = 512;
+                canvas.height = 256;
+                const ctx = canvas.getContext('2d');
+                
+                // Transparent background
+                ctx.clearRect(0, 0, 512, 256);
+                
+                // Simple text sprite as fallback
+                ctx.fillStyle = '#1e8d2c';
+                ctx.font = 'bold 32px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('BESSERMACHER SACHSEN', 256, 128);
+                
+                const texture = new THREE.CanvasTexture(canvas);
+                texture.needsUpdate = true;
+                
+                const spriteMaterial = new THREE.SpriteMaterial({
+                    map: texture,
+                    transparent: true,
+                    alphaTest: 0.1,
+                    sizeAttenuation: true
+                });
+                
+                this.logoSprite = new THREE.Sprite(spriteMaterial);
+                this.logoSprite.scale.set(1.2, 0.6, 1);
+                this.logoSprite.position.set(0, 2.2, 0);
+                this.logoSprite.visible = false; // Start invisible
+                
+                this.scene.add(this.logoSprite);
+                console.log('Text sprite created and added to scene');
+            }
+
+            // NEW: Update logo position dynamically based on face 6 orientation
+            updateLogoPosition() {
+                if (!this.logoSprite) return;
+                
+                // Keep logo at a fixed position above the dodecahedron
+                // Simple and reliable positioning
+                this.logoSprite.position.set(0, 2.5, 0);
+                
+                // Scale based on camera distance for visibility
+                const distanceToCamera = this.camera.position.length();
+                const scale = Math.max(0.5, Math.min(1.5, distanceToCamera * 0.15));
+                this.logoSprite.scale.set(scale, scale, 1);
+            }
+
+            // Alternative: Orthogonal logo projection onto pentagon face                const canvas = document.createElement('canvas');
+                canvas.width = 1024;
+                canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+                
+                // Bright white background for maximum visibility
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, 1024, 512);
+                
+                // Debug red border
+                ctx.strokeStyle = '#ff0000';
+                ctx.lineWidth = 10;
+                ctx.strokeRect(5, 5, 1014, 502);
+                
+                // Green border inside
+                ctx.strokeStyle = '#1e8d2c';
+                ctx.lineWidth = 6;
+                ctx.strokeRect(15, 15, 994, 482);
+                
+                // Text with maximum contrast
+                ctx.fillStyle = '#1e8d2c';
+                ctx.font = 'bold 72px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('BESSERMACHER', 512, 180);
+                ctx.font = 'bold 56px Arial';
+                ctx.fillText('SACHSEN', 512, 280);
+                
+                // Add "TEXT SPRITE" for debugging
+                ctx.font = 'bold 32px Arial';
+                ctx.fillStyle = '#666666';
+                ctx.fillText('TEXT SPRITE', 512, 360);
+                
+                const texture = new THREE.CanvasTexture(canvas);
+                texture.needsUpdate = true;
+                
+                const spriteMaterial = new THREE.SpriteMaterial({
+                    map: texture,
+                    transparent: false,
+                    alphaTest: 0.0,
+                    sizeAttenuation: false  // Keep constant size
+                });
+                
+                this.logoSprite = new THREE.Sprite(spriteMaterial);
+                this.logoSprite.scale.set(3, 1.5, 1); // Wide text sprite, but reasonable size
+                this.logoSprite.position.set(0, 2.5, 0);
+                
+                // Ensure sprite always faces camera
+                this.logoSprite.lookAt(this.camera.position);
+                
+                this.scene.add(this.logoSprite);
+                console.log('Text sprite created and added to scene');
+            }
+
+            // Alternative: Orthogonal logo projection onto pentagon face
+            createOrthogonalLogoProjection() {
+                console.log('Creating orthogonal logo projection for face 6...');
+                
+                // Load logo and create orthogonal projection
+                const logoImage = new Image();
+                logoImage.crossOrigin = 'anonymous';
+                logoImage.onload = () => {
+                    // Create special texture for face 6 with orthogonal logo projection
+                    const logoTexture = this.createOrthogonalLogoTexture(logoImage);
+                    
+                    // Replace face 6's material with the logo-enhanced version
+                    if (this.dodecahedron && this.dodecahedron.material && this.dodecahedron.material[5]) {
+                        this.dodecahedron.material[5].map = logoTexture;
+                        this.dodecahedron.material[5].needsUpdate = true;
+                        console.log('Applied orthogonal logo projection to face 6');
+                    }
+                };
+                logoImage.onerror = () => {
+                    console.error('Failed to load logo for orthogonal projection');
+                };
+                logoImage.src = '/static/image/bms_logo_trans.png';
+            }
+
+            // Create undistorted logo texture using orthogonal projection
+            createOrthogonalLogoTexture(logoImage) {
+                const canvas = document.createElement('canvas');
+                canvas.width = 1024;
+                canvas.height = 1024;
+                const ctx = canvas.getContext('2d');
+                
+                // Clear with transparent background
+                ctx.clearRect(0, 0, 1024, 1024);
+                
+                // Create pentagon mask for proper clipping
+                const centerX = 512;
+                const centerY = 512;
+                const radius = 400;
+                
+                // Draw pentagon mask
+                ctx.save();
+                ctx.beginPath();
+                for (let i = 0; i < 5; i++) {
+                    const angle = (i * 2 * Math.PI / 5) - Math.PI / 2;
+                    const x = centerX + radius * Math.cos(angle);
+                    const y = centerY + radius * Math.sin(angle);
+                    if (i === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                }
+                ctx.closePath();
+                ctx.clip();
+                
+                // Fill with subtle background
+                ctx.fillStyle = '#f0f8ff';
+                ctx.fill();
+                
+                // Calculate optimal logo size to fit within pentagon
+                const logoSize = 300; // Smaller size to avoid distortion at edges
+                const logoX = centerX - logoSize / 2;
+                const logoY = centerY - logoSize / 2;
+                
+                // Draw logo centered and undistorted
+                ctx.drawImage(logoImage, logoX, logoY, logoSize, logoSize);
+                
+                // Add subtle border to pentagon
+                ctx.restore();
+                ctx.strokeStyle = '#4a90a4';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                for (let i = 0; i < 5; i++) {
+                    const angle = (i * 2 * Math.PI / 5) - Math.PI / 2;
+                    const x = centerX + radius * Math.cos(angle);
+                    const y = centerY + radius * Math.sin(angle);
+                    if (i === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                }
+                ctx.closePath();
+                ctx.stroke();
+                
+                return new THREE.CanvasTexture(canvas);
+            }
+
+            // Toggle between 3D sprite and orthogonal projection
+            toggleLogoDisplayMode() {
+                this.orthogonalMode = !this.orthogonalMode;
+                
+                if (this.orthogonalMode) {
+                    // Switch to orthogonal projection mode
+                    if (this.logoSprite) {
+                        this.scene.remove(this.logoSprite);
+                        this.logoSprite = null;
+                    }
+                    this.createOrthogonalLogoProjection();
+                    console.log('Switched to orthogonal logo projection mode');
+                } else {
+                    // Switch back to 3D sprite mode
+                    // Reset face 6 to original texture
+                    if (this.dodecahedron && this.dodecahedron.material && this.dodecahedron.material[5]) {
+                        this.dodecahedron.material[5].map = this.faceTextures[5]; // Original texture
+                        this.dodecahedron.material[5].needsUpdate = true;
+                    }
+                    this.createLogoSprite();
+                    console.log('Switched to 3D sprite logo mode');
+                }
+                
+                // Update button text
+                const toggleButton = document.getElementById('toggleLogoMode');
+                if (toggleButton) {
+                    toggleButton.textContent = this.orthogonalMode ? 
+                        'Switch to 3D Sprite' : 'Switch to Orthogonal';
+                }
+            }
+
+            setupEventListeners() {
+                // Mouse events
+                this.renderer.domElement.addEventListener('click', this.onMouseClick.bind(this));
+                this.renderer.domElement.addEventListener('mousemove', this.onMouseMove.bind(this));
+                
+                // Touch events for mobile with passive option
+                this.renderer.domElement.addEventListener('touchstart', this.onTouchStart.bind(this), { passive: false });
+                this.renderer.domElement.addEventListener('touchend', this.onTouchEnd.bind(this), { passive: true });
+                
+                // Window resize
+                window.addEventListener('resize', this.onWindowResize.bind(this));
+            }
+
+            onMouseClick(event) {
+                this.handleClick(event.clientX, event.clientY);
+            }
+
+            onTouchEnd(event) {
+                if (event.changedTouches.length > 0) {
+                    const touch = event.changedTouches[0];
+                    this.handleClick(touch.clientX, touch.clientY);
+                }
+            }
+
+            onTouchStart(event) {
+                event.preventDefault();
+            }
+
+            handleClick(clientX, clientY) {
+                if (this.isAnimating) return;
+
+                this.mouse.x = (clientX / window.innerWidth) * 2 - 1;
+                this.mouse.y = -(clientY / window.innerHeight) * 2 + 1;
+
+                this.raycaster.setFromCamera(this.mouse, this.camera);
+                const intersects = this.raycaster.intersectObjects(this.faces);
+
+                if (intersects.length > 0) {
+                    const intersection = intersects[0];
+                    const faceIndex = intersection.faceIndex;
+                    
+                    // Calculate which dodecahedron face was clicked based on faceIndex
+                    const triangleCount = this.dodecahedron.geometry.attributes.position.count / 3;
+                    const trianglesPerFace = Math.floor(triangleCount / 12);
+                    const clickedLogicalFace = Math.floor(faceIndex / trianglesPerFace) + 1;
+                    
+                    // SIMPLIFIED: Work only with what's actually displayed
+                    const currentDisplayedFace = this.getActualDisplayedFace(this.currentFace);
+                    const clickedDisplayedFace = this.getActualDisplayedFace(clickedLogicalFace);
+                    
+                    console.log(`Click: logical ${clickedLogicalFace} → displays ${clickedDisplayedFace}`);
+                    console.log(`Current: logical ${this.currentFace} → displays ${currentDisplayedFace}`);
+                    
+                    // Check adjacency based on displayed faces
+                    if (this.adjacencyMap[currentDisplayedFace].includes(clickedDisplayedFace)) {
+                        console.log(`✅ Valid: ${currentDisplayedFace} → ${clickedDisplayedFace}`);
+                        
+                        // Find a logical face that displays the clicked color
+                        const targetLogicalFace = this.findLogicalFaceForDisplayedFace(clickedDisplayedFace);
+                        console.log(`Rotating to logical face ${targetLogicalFace} to show ${clickedDisplayedFace}`);
+                        this.rotateTo(targetLogicalFace);
+                    } else {
+                        console.log(`❌ Invalid: ${currentDisplayedFace} → ${clickedDisplayedFace}`);
+                        const currentColor = this.faceColors[currentDisplayedFace - 1].name;
+                        const clickedColor = this.faceColors[clickedDisplayedFace - 1].name;
+                        this.showFeedback(`${clickedColor} ist nicht benachbart zu ${currentColor}`);
+                    }
+                }
+            }
+            
+            // NEW: Find a logical face that displays the desired face
+            findLogicalFaceForDisplayedFace(desiredDisplayedFace) {
+                // Find the best logical face to show the desired displayed face
+                for (let logicalFace = 1; logicalFace <= 12; logicalFace++) {
+                    if (this.getActualDisplayedFace(logicalFace) === desiredDisplayedFace) {
+                        // Prefer the "correct" faces (1, 2, 6, 12) if available
+                        if ([1, 2, 6, 12].includes(logicalFace)) {
+                            return logicalFace;
+                        }
+                    }
+                }
+                
+                // Fallback: return any logical face that shows the desired face
+                for (let logicalFace = 1; logicalFace <= 12; logicalFace++) {
+                    if (this.getActualDisplayedFace(logicalFace) === desiredDisplayedFace) {
+                        return logicalFace;
+                    }
+                }
+                
+                return desiredDisplayedFace; // Last resort
+            }
+
+            onMouseMove(event) {
+                this.mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+                this.mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+                this.raycaster.setFromCamera(this.mouse, this.camera);
+                const intersects = this.raycaster.intersectObjects(this.faces);
+
+                if (intersects.length > 0 && !this.isAnimating) {
+                    const intersection = intersects[0];
+                    const faceIndex = intersection.faceIndex;
+                    const triangleCount = this.dodecahedron.geometry.attributes.position.count / 3;
+                    const trianglesPerFace = Math.floor(triangleCount / 12);
+                    const hoveredLogicalFace = Math.floor(faceIndex / trianglesPerFace) + 1;
+                    
+                    // Use displayed faces for hover logic
+                    const currentDisplayedFace = this.getActualDisplayedFace(this.currentFace);
+                    const hoveredDisplayedFace = this.getActualDisplayedFace(hoveredLogicalFace);
+                    
+                    if (this.adjacencyMap[currentDisplayedFace].includes(hoveredDisplayedFace)) {
+                        document.body.style.cursor = 'pointer';
+                    } else {
+                        document.body.style.cursor = 'not-allowed';
+                    }
+                } else {
+                    document.body.style.cursor = 'default';
+                }
+            }
+
+            rotateTo(faceId) {
+                if (this.isAnimating || faceId === this.currentFace) return;
+
+                console.log(`Rotating from face ${this.currentFace} to face ${faceId}`);
+                console.log(`Target color: ${this.faceColors[faceId - 1].name} (${this.faceColors[faceId - 1].hex})`);
+
+                this.isAnimating = true;
+                this.currentFace = faceId;
+
+                // Use the same empirically tested angles as the buttons
+                const targetRotation = this.getEmpiricalRotation(faceId);
+                console.log(`Target rotation for face ${faceId}:`, targetRotation);
+                
+                // Animate rotation using quaternions
+                const startQuaternion = this.dodecahedron.quaternion.clone();
+                const endQuaternion = new THREE.Quaternion().setFromEuler(targetRotation);
+                
+                const duration = 1000; // 1 second
+                const startTime = Date.now();
+                
+                const animateRotation = () => {
+                    const elapsed = Date.now() - startTime;
+                    const progress = Math.min(elapsed / duration, 1);
+                    
+                    // Smooth easing function
+                    const easeProgress = 1 - Math.pow(1 - progress, 3);
+                    
+                    this.dodecahedron.quaternion.slerpQuaternions(startQuaternion, endQuaternion, easeProgress);
+                    
+                    if (progress < 1) {
+                        requestAnimationFrame(animateRotation);
+                    } else {
+                        this.isAnimating = false;
+                        this.updateInfoPanel(faceId);
+                        console.log(`Rotation to face ${faceId} completed`);
+                    }
+                };
+                
+                animateRotation();
+            }
+
+            async updateFaceTextures(currentFaceId) {
+                // This method is no longer needed since we removed the color highlighting
+                return;
+            }
+
+            // NEW: Get empirical rotation angles (same as button system)
+            getEmpiricalRotation(faceId) {
+                // CORRECTED: Now using 1:1 mapping - each face shows its own texture
+                const correctedAngles = {
+                    1: [120, 180, 0],     // Face 1 → shows Rot (Textur 1) ✓
+                    2: [30, -90, 0],      // Face 2 → shows Grün (Textur 2) ✓
+                    3: [-150, 0, -90],    // Face 3 → shows Blau (Textur 3) ✓
+                    4: [-150, 0, 90],     // Face 4 → shows Gelb (Textur 4) ✓
+                    5: [-90, -90, 60],    // Face 5 → shows Magenta (Textur 5) - SWAPPED: now gets face 7's angles
+                    6: [50, 152, 23],     // Face 6 → shows Cyan (Textur 6) ✓
+                    7: [30, 90, 0],       // Face 7 → shows Orange (Textur 7) - SWAPPED: now gets face 5's angles
+                    8: [-150, -180, 90],  // Face 8 → shows Lila (Textur 8) ✓
+                    9: [-60, 180, 0],     // Face 9 → shows Lime (Textur 9) ✓  
+                    10: [10, -28, 22],    // Face 10 → shows Pink (Textur 10) ✓
+                    11: [90, 90, 120],    // Face 11 → shows Hellblau (Textur 11) ✓
+                    12: [-60, 0, 0]       // Face 12 → shows Hellgrün (Textur 12) ✓
+                };
+                
+                const angles = correctedAngles[faceId] || [0, 0, 0];
+                
+                // Convert degrees to radians
+                return new THREE.Euler(
+                    angles[0] * Math.PI / 180,
+                    angles[1] * Math.PI / 180,
+                    angles[2] * Math.PI / 180
+                );
+            }
+
+            getFaceRotation(faceId) {
+                // FINE-TUNING EDGE ROTATIONS - Small adjustments to edge views
+                // Faces 4,5,8,9 show edges - we need small tweaks to show one face clearly
+                
+                const rotations = {
+                    // CONFIRMED WORKING (perfect face views):
+                    1: new THREE.Euler(Math.PI/3, 0, 0),           // Face 1 → Rot ✓
+                    2: new THREE.Euler(-Math.PI/3, Math.PI, 0),    // Face 2 → Grün ✓  
+                    6: new THREE.Euler(Math.PI/3, Math.PI, 0),     // Face 6 → Cyan ✓
+                    12: new THREE.Euler(-Math.PI/3, 0, 0),         // Face 12 → Hellgrün ✓
+                    
+                    // EDGE CASES - Adjusted to bring dominant faces forward:
+                    4: new THREE.Euler(Math.PI/2 - Math.PI/6, 0, 0),      // 90° - 30° X (bring top face down)
+                    5: new THREE.Euler(-Math.PI/2 + Math.PI/6, 0, 0),     // -90° + 30° X (bring bottom face up)
+                    8: new THREE.Euler(-Math.PI/6, Math.PI/2, 0),          // -30° X + 90° Y (bring top face down)
+                    9: new THREE.Euler(Math.PI/6, -Math.PI/2, 0),          // +30° X - 90° Y (bring bottom face up)
+                    
+                    // VERTICAL EDGE CASES - Radical Y-rotation + X-tilt to break vertical edge symmetry:
+                    3: new THREE.Euler(Math.PI/6, Math.PI/2, 0),          // 30° X + 90° Y (radical change)
+                    7: new THREE.Euler(-Math.PI/6, Math.PI/2, 0),         // -30° X + 90° Y (opposite tilt)
+                    
+                    // CORNER CASES - Completely different approach for multi-face views:
+                    10: new THREE.Euler(Math.PI/2, 0, Math.PI/4),         // 90° X + 45° Z (simple approach)
+                    11: new THREE.Euler(0, Math.PI/2, -Math.PI/4)         // 90° Y - 45° Z (different approach)
+                };
+                
+                console.log(`FINE-TUNED rotation for face ${faceId}:`, rotations[faceId]);
+                return rotations[faceId] || new THREE.Euler(0, 0, 0);
+            }
+
+            // NEW: Create face buttons with angle inputs and neighbor fields
+            createFaceButtons() {
+                const container = document.getElementById('face-buttons-container');
+                
+                // CORRECTED: Now using 1:1 mapping - each face shows its own texture
+                const correctedAngles = {
+                    1: [120, 180, 0],     // Face 1 → shows Rot (Textur 1) ✓
+                    2: [30, -90, 0],      // Face 2 → shows Grün (Textur 2) ✓
+                    3: [-150, 0, -90],    // Face 3 → shows Blau (Textur 3) ✓
+                    4: [-150, 0, 90],     // Face 4 → shows Gelb (Textur 4) ✓
+                    5: [-90, -90, 60],    // Face 5 → shows Magenta (Textur 5) - SWAPPED: now gets face 7's angles
+                    6: [50, 152, 23],     // Face 6 → shows Cyan (Textur 6) ✓
+                    7: [30, 90, 0],       // Face 7 → shows Orange (Textur 7) - SWAPPED: now gets face 5's angles
+                    8: [-150, -180, 90],  // Face 8 → shows Lila (Textur 8) ✓
+                    9: [-60, 180, 0],     // Face 9 → shows Lime (Textur 9) ✓  
+                    10: [10, -28, 22],    // Face 10 → shows Pink (Textur 10) ✓
+                    11: [90, 90, 120],    // Face 11 → shows Hellblau (Textur 11) ✓
+                    12: [-60, 0, 0]       // Face 12 → shows Hellgrün (Textur 12) ✓
+                };
+
+                // EMPIRICALLY TESTED NEIGHBORS - FINAL VERSION
+                const defaultNeighbors = {
+                    1: "2,10,8,7,6",      // Face 1: Rot → 2,10,8,7,6
+                    2: "10,1,6,3,11",     // Face 2: Grün → 10,1,6,3,11
+                    3: "9,11,2,6,4",      // Face 3: Blau → 9,11,2,6,4
+                    4: "6,7,5,9,3",       // Face 4: Gelb → 6,7,5,9,3
+                    5: "8,12,9,4,7",      // Face 5: Magenta → 8,12,9,4,7
+                    6: "3,2,1,7,4",       // Face 6: Cyan → 3,2,1,7,4
+                    7: "4,6,1,8,5",       // Face 7: Orange → 4,6,1,8,5
+                    8: "12,5,7,1,10",     // Face 8: Lila → 12,5,7,1,10
+                    9: "11,3,4,5,12",     // Face 9: Lime → 11,3,4,5,12
+                    10: "3,12,11,1,2",    // Face 10: Pink → 3,12,11,1,2
+                    11: "2,3,12,10,9",    // Face 11: Hellblau → 2,3,12,10,9
+                    12: "5,8,10,11,9"     // Face 12: Hellgrün → 5,8,10,11,9
+                };
+                
+                for (let faceId = 1; faceId <= 12; faceId++) {
+                    // Use the correct face color - no more mapping confusion!
+                    const faceColor = this.faceColors[faceId - 1];
+                    const angles = correctedAngles[faceId];
+                    const neighbors = defaultNeighbors[faceId];
+                    
+                    const faceRow = document.createElement('div');
+                    faceRow.className = 'face-row';
+                    
+                    faceRow.innerHTML = `
+                        <button class="face-btn" 
+                                style="background-color: ${faceColor.hex};"
+                                onclick="dodecahedronViewer.rotateToCustomAngles(${faceId})"
+                                title="Face ${faceId} - ${faceColor.name}">
+                            ${faceId}
+                        </button>
+                        <div class="angle-row">
+                            <div style="display: flex; align-items: center;">
+                                <span class="angle-label">X:</span>
+                                <input type="number" class="angle-input" 
+                                       id="angle-x-${faceId}" 
+                                       value="${angles[0]}" 
+                                       step="1" min="-360" max="360">
+                            </div>
+                            <div style="display: flex; align-items: center;">
+                                <span class="angle-label">Y:</span>
+                                <input type="number" class="angle-input" 
+                                       id="angle-y-${faceId}" 
+                                       value="${angles[1]}" 
+                                       step="1" min="-360" max="360">
+                            </div>
+                            <div style="display: flex; align-items: center;">
+                                <span class="angle-label">Z:</span>
+                                <input type="number" class="angle-input" 
+                                       id="angle-z-${faceId}" 
+                                       value="${angles[2]}" 
+                                       step="1" min="-360" max="360">
+                            </div>
+                        </div>
+                        <div class="neighbors-row">
+                            <span class="angle-label" style="width: 50px;">Nachbarn:</span>
+                            <input type="text" class="neighbors-input" 
+                                   id="neighbors-${faceId}" 
+                                   value="${neighbors}" 
+                                   placeholder="z.B. 2,3,4,5,6"
+                                   title="Kommagetrennte Liste der Nachbarflächen">
+                            <button onclick="dodecahedronViewer.updateNeighbors(${faceId})" 
+                                    style="margin-left: 5px; padding: 2px 6px; font-size: 10px; background: #1e8d2c; color: white; border: none; border-radius: 3px; cursor: pointer;"
+                                    title="Nachbarn aktualisieren">
+                                ✓
+                            </button>
+                        </div>
+                    `;
+                    
+                    container.appendChild(faceRow);
+                }
+                
+                console.log('Face buttons created with angle inputs and neighbor fields');
+            }
+            
+            // NEW: Update neighbors for a specific face
+            updateNeighbors(faceId) {
+                const neighborsInput = document.getElementById(`neighbors-${faceId}`);
+                const neighborsString = neighborsInput.value.trim();
+                
+                if (!neighborsString) {
+                    alert('Bitte geben Sie die Nachbarflächen ein (z.B. 2,3,4,5,6)');
+                    return;
+                }
+                
+                // Parse neighbors string
+                const neighbors = neighborsString.split(',').map(n => parseInt(n.trim())).filter(n => n >= 1 && n <= 12);
+                
+                if (neighbors.length === 0) {
+                    alert('Ungültiges Format. Verwenden Sie kommagetrennte Zahlen von 1-12 (z.B. 2,3,4,5,6)');
+                    return;
+                }
+                
+                // Update the adjacency map
+                this.adjacencyMap[faceId] = neighbors;
+                
+                console.log(`Updated neighbors for face ${faceId}:`, neighbors);
+                
+                // Visual feedback
+                const button = event.target;
+                const originalText = button.textContent;
+                button.textContent = '✓';
+                button.style.background = '#157a24';
+                
+                setTimeout(() => {
+                    button.textContent = originalText;
+                    button.style.background = '#1e8d2c';
+                }, 1000);
+                
+                // Show info
+                this.showFeedback(`Nachbarn für Fläche ${faceId} aktualisiert: ${neighbors.join(', ')}`);
+            }
+
+            // NEW: Rotate to custom angles from input fields
+            rotateToCustomAngles(faceId) {
+                if (this.isAnimating) return;
+                
+                // Get angles from input fields (in degrees)
+                const angleX = parseFloat(document.getElementById(`angle-x-${faceId}`).value) || 0;
+                const angleY = parseFloat(document.getElementById(`angle-y-${faceId}`).value) || 0;
+                const angleZ = parseFloat(document.getElementById(`angle-z-${faceId}`).value) || 0;
+                
+                console.log(`Custom rotation for face ${faceId}: X=${angleX}°, Y=${angleY}°, Z=${angleZ}°`);
+                
+                // Convert degrees to radians
+                const targetRotation = new THREE.Euler(
+                    angleX * Math.PI / 180,
+                    angleY * Math.PI / 180,
+                    angleZ * Math.PI / 180
+                );
+                
+                this.isAnimating = true;
+                this.currentFace = faceId;
+                
+                // Animate rotation using quaternions
+                const startQuaternion = this.dodecahedron.quaternion.clone();
+                const endQuaternion = new THREE.Quaternion().setFromEuler(targetRotation);
+                
+                const duration = 1000; // 1 second
+                const startTime = Date.now();
+                
+                const animateRotation = () => {
+                    const elapsed = Date.now() - startTime;
+                    const progress = Math.min(elapsed / duration, 1);
+                    
+                    // Smooth easing function
+                    const easeProgress = 1 - Math.pow(1 - progress, 3);
+                    
+                    this.dodecahedron.quaternion.slerpQuaternions(startQuaternion, endQuaternion, easeProgress);
+                    
+                    if (progress < 1) {
+                        requestAnimationFrame(animateRotation);
+                    } else {
+                        this.isAnimating = false;
+                        this.updateInfoPanel(faceId);
+                        console.log(`Custom rotation to face ${faceId} completed`);
+                    }
+                };
+                
+                animateRotation();
+            }
+
+            // NEW: Roll dice - generate random angles in 30° steps and rotate
+            rollDice() {
+                if (this.isAnimating) return;
+                
+                // Generate random angles in 30° steps (-180° to +180°)
+                const generateRandomAngle = () => {
+                    const steps = [-180, -150, -120, -90, -60, -30, 0, 30, 60, 90, 120, 150, 180];
+                    return steps[Math.floor(Math.random() * steps.length)];
+                };
+                
+                const randomX = generateRandomAngle();
+                const randomY = generateRandomAngle();
+                const randomZ = generateRandomAngle();
+                
+                console.log(`🎲 DICE ROLL: X=${randomX}°, Y=${randomY}°, Z=${randomZ}°`);
+                
+                // Update the dice input fields
+                document.getElementById('dice-angle-x').value = randomX;
+                document.getElementById('dice-angle-y').value = randomY;
+                document.getElementById('dice-angle-z').value = randomZ;
+                
+                // Convert degrees to radians
+                const targetRotation = new THREE.Euler(
+                    randomX * Math.PI / 180,
+                    randomY * Math.PI / 180,
+                    randomZ * Math.PI / 180
+                );
+                
+                this.isAnimating = true;
+                // Set current face to 0 to indicate random dice roll
+                this.currentFace = 0;
+                
+                // Animate rotation using quaternions
+                const startQuaternion = this.dodecahedron.quaternion.clone();
+                const endQuaternion = new THREE.Quaternion().setFromEuler(targetRotation);
+                
+                const duration = 1500; // 1.5 seconds for dice animation
+                const startTime = Date.now();
+                
+                const animateRotation = () => {
+                    const elapsed = Date.now() - startTime;
+                    const progress = Math.min(elapsed / duration, 1);
+                    
+                    // Smooth easing function with bounce
+                    const easeProgress = progress < 0.5 ? 
+                        4 * progress * progress * progress : 
+                        1 - Math.pow(-2 * progress + 2, 3) / 2;
+                    
+                    this.dodecahedron.quaternion.slerpQuaternions(startQuaternion, endQuaternion, easeProgress);
+                    
+                    if (progress < 1) {
+                        requestAnimationFrame(animateRotation);
+                    } else {
+                        this.isAnimating = false;
+                        // Update info panel for dice roll
+                        this.updateInfoPanelForDice(randomX, randomY, randomZ);
+                        console.log(`🎲 Dice roll completed: X=${randomX}°, Y=${randomY}°, Z=${randomZ}°`);
+                    }
+                };
+                
+                animateRotation();
+            }
+            
+            // NEW: Update info panel for dice rolls
+            updateInfoPanelForDice(angleX, angleY, angleZ) {
+                document.getElementById('face-title').textContent = '🎲 Zufalls-Rotation';
+                
+                const description = `
+                    <div style="display: flex; align-items: center; margin-bottom: 10px;">
+                        <div style="width: 20px; height: 20px; background: linear-gradient(45deg, #1e8d2c, #157a24); border: 2px solid #666; border-radius: 3px; margin-right: 10px;"></div>
+                        <span><strong>Würfel-Rotation</strong></span>
+                    </div>
+                    <p><strong>Generierte Winkel:</strong></p>
+                    <p>X: ${angleX}° | Y: ${angleY}° | Z: ${angleZ}°</p>
+                    <p>Alle Winkel in 30°-Schritten generiert.</p>
+                    <p>Klicken Sie erneut auf 🎲 WÜRFEL für neue zufällige Rotation.</p>
+                `;
+                
+                document.getElementById('face-description').innerHTML = description;
+            }
+            
+            // SIMPLIFIED MAPPING - Each face shows its own number
+            getActualDisplayedFace(logicalFaceId) {
+                // Simple 1:1 mapping - no more confusion!
+                // Removed console.log to prevent spam from mouse events
+                return logicalFaceId;
+            }
+
+            updateInfoPanel(faceId) {
+                // Show the current face and what texture it displays
+                const displayedFaceId = this.getActualDisplayedFace(faceId);
+                const faceColor = this.faceColors[displayedFaceId - 1];
+                document.getElementById('face-title').textContent = `Fläche ${faceId}`;
+                
+                // Create color indicator and description with texture info
+                const colorName = faceColor.name;
+                const colorHex = faceColor.hex;
+                
+                const description = `
+                    <div style="display: flex; align-items: center; margin-bottom: 10px;">
+                        <div style="width: 20px; height: 20px; background-color: ${colorHex}; border: 2px solid #666; border-radius: 3px; margin-right: 10px;"></div>
+                        <span>Zeigt: <strong>${colorName}</strong> (Textur ${displayedFaceId})</span>
+                    </div>
+                    <p>Fläche ${faceId} zeigt ${colorName}-Textur (Textur ${displayedFaceId}) nach vorn.</p>
+                    <p><strong>Konsistenz-Check:</strong> Fläche ${faceId} → Textur ${displayedFaceId}</p>
+                    <p>Klicken Sie auf eine benachbarte Fläche zum Rotieren.</p>
+                `;
+                
+                document.getElementById('face-description').innerHTML = description;
+                
+                // Enhanced logging for consistency check
+                console.log(`KONSISTENZ-CHECK: Fläche ${faceId} zeigt Textur ${displayedFaceId} (${colorName} - ${colorHex})`);
+                if (faceId === displayedFaceId) {
+                    console.log(`✅ KONSISTENT: Fläche ${faceId} zeigt korrekt Textur ${displayedFaceId}`);
+                } else {
+                    console.log(`❌ INKONSISTENT: Fläche ${faceId} sollte Textur ${faceId} zeigen, zeigt aber Textur ${displayedFaceId}`);
+                }
+            }
+
+            showFeedback(message) {
+                // Simple feedback system
+                const feedback = document.createElement('div');
+                feedback.style.cssText = `
+                    position: fixed;
+                    top: 50%;
+                    left: 50%;
+                    transform: translate(-50%, -50%);
+                    background: rgba(0, 0, 0, 0.9);
+                    color: white;
+                    padding: 20px;
+                    border-radius: 10px;
+                    z-index: 1000;
+                    font-size: 1rem;
+                    text-align: center;
+                `;
+                feedback.textContent = message;
+                document.body.appendChild(feedback);
+                
+                setTimeout(() => {
+                    document.body.removeChild(feedback);
+                }, 2000);
+            }
+
+            resetView() {
+                this.rotateTo(1);
+            }
+
+            toggleAutoRotate() {
+                this.autoRotate = !this.autoRotate;
+            }
+
+            randomFace() {
+                if (this.isAnimating) return;
+                
+                // Select completely random face (not just adjacent)
+                const randomFace = Math.floor(Math.random() * 12) + 1;
+                console.log(`Random face selected: ${randomFace}`);
+                console.log(`Face color: ${this.faceColors[randomFace - 1].name} (${this.faceColors[randomFace - 1].hex})`);
+                
+                // Force animation even if same face to test rotation
+                this.isAnimating = true;
+                const oldCurrentFace = this.currentFace;
+                this.currentFace = randomFace;
+                
+                // Use empirical rotation angles
+                const targetRotation = this.getEmpiricalRotation(randomFace);
+                console.log(`Target rotation for face ${randomFace}:`, targetRotation);
+                
+                // Animate rotation using quaternions
+                const startQuaternion = this.dodecahedron.quaternion.clone();
+                const endQuaternion = new THREE.Quaternion().setFromEuler(targetRotation);
+                
+                const duration = 1000; // 1 second
+                const startTime = Date.now();
+                
+                const animateRotation = () => {
+                    const elapsed = Date.now() - startTime;
+                    const progress = Math.min(elapsed / duration, 1);
+                    
+                    // Smooth easing function
+                    const easeProgress = 1 - Math.pow(1 - progress, 3);
+                    
+                    this.dodecahedron.quaternion.slerpQuaternions(startQuaternion, endQuaternion, easeProgress);
+                    
+                    if (progress < 1) {
+                        requestAnimationFrame(animateRotation);
+                    } else {
+                        this.isAnimating = false;
+                        this.updateInfoPanel(randomFace);
+                        console.log(`Random rotation to face ${randomFace} completed`);
+                        
+                        // Log test data for analysis
+                        this.logTestData(randomFace);
+                    }
+                };
+                
+                animateRotation();
+            }
+            
+            logTestData(faceId) {
+                const faceColor = this.faceColors[faceId - 1];
+                const testEntry = `Face ${faceId} -> ${faceColor.name} (${faceColor.hex}) -> Ready for user input`;
+                console.log(`TEST LOG: ${testEntry}`);
+                
+                // Store for later analysis
+                if (!window.testResults) {
+                    window.testResults = [];
+                }
+                window.testResults.push({
+                    faceId: faceId,
+                    color: faceColor.name,
+                    hex: faceColor.hex,
+                    timestamp: new Date().toISOString()
+                });
+            }
+
+            onWindowResize() {
+                this.camera.aspect = window.innerWidth / window.innerHeight;
+                this.camera.updateProjectionMatrix();
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+            }
+            
+            saveTestResults() {
+                if (!window.testResults || window.testResults.length === 0) {
+                    alert('Keine Testergebnisse vorhanden. Drücken Sie erst "Zufällige Fläche" mehrmals.');
+                    return;
+                }
+                
+                // Create downloadable text file with results
+                let content = "Face Rotation Test Results\n";
+                content += "===========================\n";
+                content += `Test session: ${new Date().toISOString()}\n\n`;
+                content += "Format: Face ID -> Color -> User observations\n";
+                content += "-----------------------------------------------\n\n";
+                
+                window.testResults.forEach((result, index) => {
+                    content += `Test ${index + 1}: Face ${result.faceId} -> ${result.color} (${result.hex})\n`;
+                    content += `Time: ${result.timestamp}\n`;
+                    content += `User notes: [TO BE FILLED]\n`;
+                    content += `Front face clear: [YES/NO]\n`;
+                    content += `Visible faces: [LIST]\n\n`;
+                });
+                
+                // Download file
+                const blob = new Blob([content], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'face_rotation_test_results.txt';
+                a.click();
+                URL.revokeObjectURL(url);
+                
+                console.log('Test results saved to file');
+            }
+            
+            testAllRotations() {
+                if (this.isAnimating) return;
+                
+                console.log('=== TESTING ALL ROTATIONS ===');
+                console.log('This will cycle through all 12 rotations automatically.');
+                console.log('Watch which face actually appears forward for each rotation.');
+                
+                let currentTest = 1;
+                const totalTests = 12;
+                
+                const testNextRotation = () => {
+                    if (currentTest > totalTests) {
+                        console.log('=== ALL ROTATION TESTS COMPLETED ===');
+                        alert('Alle Rotationen getestet! Schauen Sie in die Konsole für Ergebnisse.');
+                        return;
+                    }
+                    
+                    console.log(`\n--- Testing rotation for Face ${currentTest} ---`);
+                    console.log(`Expected color: ${this.faceColors[currentTest - 1].name} (${this.faceColors[currentTest - 1].hex})`);
+                    
+                    // Apply rotation using empirical angles
+                    this.currentFace = currentTest;
+                    const targetRotation = this.getEmpiricalRotation(currentTest);
+                    this.dodecahedron.rotation.set(targetRotation.x, targetRotation.y, targetRotation.z);
+                    this.updateInfoPanel(currentTest);
+                    
+                    console.log(`Rotation applied: ${targetRotation.x.toFixed(3)}, ${targetRotation.y.toFixed(3)}, ${targetRotation.z.toFixed(3)}`);
+                    console.log('PLEASE OBSERVE: Which color is now facing forward?');
+                    console.log('Press any key in console to continue to next rotation...');
+                    
+                    currentTest++;
+                    
+                    // Wait 3 seconds before next rotation
+                    setTimeout(testNextRotation, 3000);
+                };
+                
+                testNextRotation();
+            }
+
+            animate() {
+                requestAnimationFrame(this.animate.bind(this));
+                
+                if (this.autoRotate && !this.isAnimating) {
+                    this.dodecahedron.rotation.y += 0.005;
+                }
+                
+                // Update logo sprite visibility and position based on current face
+                if (this.logoSprite) {
+                    // Only show logo when face 6 is current/visible
+                    const showLogo = (this.currentFace === 6);
+                    this.logoSprite.visible = showLogo;
+                    
+                    if (showLogo) {
+                        // Position logo dynamically relative to face 6 orientation
+                        this.updateLogoPosition();
+                        // Always face camera for billboard effect
+                        this.logoSprite.lookAt(this.camera.position);
+                    }
+                }
+                
+                this.renderer.render(this.scene, this.camera);
+            }
+        }
+
+        // Initialize the viewer when DOM is loaded
+        let dodecahedronViewer;
+        document.addEventListener('DOMContentLoaded', () => {
+            dodecahedronViewer = new DodecahedronViewer();
+        });
+    </script>
+</body>
+</html>
