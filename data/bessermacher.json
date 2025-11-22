@@ -68,7 +68,7 @@
       "slogan": "",
       "city": "Großpößna",
       "bio": "Ich stehe für eine verlässliche Mitte: Respekt vor Leistung, soziale Verantwortung und einen starken Rechtsstaat – damit Alltag und Zukunft wieder planbar werden.\"\n\nMichael Voigt wurde am 6. April 1970 in Leipzig geboren. Nach einer soliden Ausbildung zum Kfz-Mechaniker folgten das Studium zum Diplom-Betriebswirt und der Abschluss als geprüfter Bilanzbuchhalter. Anschließend studierte er Sozialpädagogik und erwarb einen Bachelor in Gesundheitspsychologie. Heute ist er Unternehmer aus Leipzig und trat 2025 zur Wahl in den Deutschen Bundestag an.  \n",
-      "image": "/static/people/MichaelVoigt320x509.png",
+      "image": "/static/people/MichaelVoigt.jpg",
       "links": []
     },
     {
@@ -87,6 +87,42 @@
       "city": "Dresden",
       "bio": "In Sachsen wird Biedenkopfs Erbe verspielt, v.a. durch die schlechte Wirtschaftspolitik seit Jahren. Dem muss man sich entgegenstellen.",
       "image": "/static/people/SteffeGroe.jpg",
+      "links": []
+    },
+    {
+      "id": 20,
+      "name": "Bernd Kohlstrunk",
+      "slogan": "Das gemeinsame Anliegen nie aus den Augen verlieren.",
+      "city": "Grimma",
+      "bio": "Diplomphysiker und Dipl-Ing. (FH), 2 Kinder, verheiratet, Ingenieur an Uni Leipzig, 60 Jahre. \n\nDen Menschen die Kehrseiten staatlicher Wohltaten, kartellartiger Versorgungsstrukturen und imperialer Ambitionen Brüssels vor Augen halten. Ein illiberales System verbessern zu wollen, konnte in der Geschichte seinen Kollaps nicht verhindern - wohl aber verschleppen. \n\n",
+      "image": "/static/people/logobw_trans_4.png",
+      "links": []
+    },
+    {
+      "id": 21,
+      "name": "Elisaveta Stasenko",
+      "slogan": "„Wir brauchen gesetzliche Rahmenbedingungen, die mit der Realität Schritt halten — nicht solche, die sie verhindern.“",
+      "city": "Parthenstein",
+      "bio": "„Wirtschaftliche Entwicklung beginnt nicht bei Zahlen, sondern bei Menschen. Erst wenn Bildung, Sicherheit, Gesundheit und Beschäftigung gesichert sind, entfalten Mikro und Makroökonomie ihre Wirkung.”\n\nElisaveta Stasenko, geboren 1989 in Aschgabat (Turkmenistan), wuchs in Halle an der Saale auf. Sie studierte Wirtschaftswissenschaften mit dem Schwerpunkt Economics and Management an der Martin-Luther-Universität Halle-Wittenberg. Beruflich stammt sie aus der Logistikbranche und lebt heute in Sachsen.\n\n3.\t1. Menschen zuerst: Sicherheit, Bildung, Gesundheit, Beschäftigung\n               •             Priorität auf stabile Grundversorgung, bevor über wirtschaftliche Optimierung gesprochen wird.\n               •             Investitionen in Bildungssysteme, Gesundheitsversorgung und Arbeitsplatzsicherung.\n\n2. Starke Wirtschaft durch Mikroökonomie\n               •             Unterstützung kleiner und mittelständischer Unternehmen (KMU).\n               •             Weniger Bürokratie, mehr digitale Prozesse, einfache Förderprogramme.\n\n3. Makroökonomische Stabilität\n               •             Nachhaltige Investitionen in Infrastruktur, Innovation und Logistik.\n               •             Förderung regionaler Wertschöpfung und langfristiger struktureller Entwicklung.\n\n4. Internationale Zusammenarbeit\n               •             Aufbau von Partnerschaften für Fachkräfteaustausch, Handel und Wissenstransfer.\n               •             Sachsen als Brücke zwischen Europa und Zentralasien positionieren.\n\n5. Nachhaltige Zukunft\n               •             Wirtschaftswachstum mit sozialer Verantwortung\n               •              Anpassung und Modernisierung gesetzlicher Rahmenbedingungen.\n",
+      "image": "/static/people/10-EVA_3056_-_Kopie.jpg",
+      "links": []
+    },
+    {
+      "id": 22,
+      "name": "Hannes Heine",
+      "slogan": "Es scheint alles unmöglich, bis es jemand möglich macht.",
+      "city": "Grimma",
+      "bio": "Das politische Monstergebilde von heute auf ein Minimum des Notwendigen reduzieren und das mit gesundem Menschenverstand, damit Wirtschaft und Handwerk sich frei entwickeln können und das Volk selbstbestimmt das Leben gestalten kann.\n\n1954 geboren, 10. Klasse POS, Dachdeckerlehre, Grundwehrdienst, mit 24 Jahren Dachdeckermeister und ab 1988 – 2019 einen Dachdeckerbetrieb geführt, den ich meinem Sohn übergeben konnte.\n\n1998 die Freien Wähler Grimma e.V. gegründet, ab 1999 bis 2024 im Stadtrat Grimma aktiv.\n\nSeit 2019 Rentner und Buchautor\nFür die Zukunft halte ich es mit entsprechender Demut: „Möchtest du Gott lachen hören, erzähle ihm deine Pläne.“\n",
+      "image": "/static/people/HannesHeine2.jpg",
+      "links": []
+    },
+    {
+      "id": 23,
+      "name": "Gerd Härtig",
+      "slogan": "\"Immer am Ball!\"",
+      "city": "Limbach-Oberfrohna",
+      "bio": "\"Mir liegen vor allem Digitalisierung und Bürgernähe am Herzen. Die Verwaltung muss sich selbst als Dienstleister der Gesellschaft verstehen.\"\n\nGerd Härtig ist Diplom-Ingenieur der Elektrotechnik und arbeitete jahrelang im Vertrieb. Er ist verheiratet und hat zwei Kinder.\n\n2021 wurde er von den Freien Wählern Limbach-Oberfrohna als Oberbürgermeisterkandidat für Limbach-Oberfrohna aufgestellt. Er saß zuvor seit 2014 im Stadtrat und war seit 2015 Fraktionsvorsitzender. Bei der Wahl im Februar 2022 wurde er mit 71,3 % der Stimmen zum neuen Oberbürgermeister gewählt.\n\nUrsprünglich sollte die Wahl erst im Juni 2022 stattfinden. Aufgrund des Todes des vorherigen Amtsinhabers Jesko Vogel musste die Wahl jedoch vorverlegt werden.",
+      "image": "/static/people/logobw_trans_5.png",
       "links": []
     }
   ]

@@ -1109,10 +1109,18 @@ def api_bessermacher_upload():
             }
             guessed = mt_map.get(mt)
             if guessed and guessed in ALLOWED_EXTENSIONS:
-                ext = guessed; filename = secure_filename(base or 'upload') + ext
+                ext = guessed
+                filename = secure_filename(base or 'upload') + ext
             else:
+                # If it's any image/* (except HEIC/HEIF), default to .jpg
                 if mt.startswith('image/') and not any(sub in mt for sub in ('heic','heif')):
-                    ext = '.jpg'; filename = secure_filename(base or 'upload') + ext
+                    ext = '.jpg'
+                    filename = secure_filename(base or 'upload') + ext
+                # If Content-Type is empty or octet-stream but filename has a valid extension, trust it
+                elif mt in ('', 'application/octet-stream') and _allowed_ext(fname):
+                    ext = os.path.splitext(fname)[1].lower()
+                    base = os.path.splitext(secure_filename(base or 'upload'))[0]
+                    filename = base + ext
                 else:
                     return jsonify({'error': 'unsupported type', 'detail': mt or 'unknown mimetype'}), 400
         out_dir = os.path.join(os.path.dirname(__file__), 'static', 'people')
